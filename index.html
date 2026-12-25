@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>24절기 공유 카드 - 카드 열어보기</title>
+  <title>공유 카드 만들기 - 매일 안부(인사) 메이커</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Serif KR & Noto Sans KR -->
@@ -15,11 +15,10 @@
   />
   <style>
     :root {
-      --bg: #f3efe6;
+      --bg: #f5f0e8;
       --ink: #221d18;
       --muted: #6c6258;
-      --accent: #6e472d;
-      --accent-dark: #4f321f;
+      --accent: #7a3b0f;
       --border: #dfd6c7;
     }
 
@@ -39,21 +38,29 @@
       font-family: "Noto Serif KR", Georgia, serif;
     }
 
-    /* 9:16 세로형 카드 컨테이너 */
-    .card-aspect {
+    /* 9:16 세로형 프레임 */
+    .frame-9-16 {
       aspect-ratio: 9 / 16;
       width: 100%;
-      max-width: 390px;
+      max-width: 340px;
     }
 
-    /* 카드 봉투 커버 열기/닫기 전환 효과 */
+    /* 기본 서정적 배경 그라데이션 (이미지 미지정/오류 시 폴백) */
+    .default-card-bg {
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 238, 224, 0.45), transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(196, 164, 152, 0.35), transparent 45%),
+        linear-gradient(180deg, #6d5c5f 0%, #a98e89 48%, #473c3c 100%);
+    }
+
+    /* 카드 커버 오버레이 (반투명 블러) */
     .cover-overlay {
-      background: rgba(255, 240, 240, 0.58);
+      background: rgba(255, 244, 240, 0.56);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-                  visibility 0.75s ease;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.7s ease;
     }
 
     .cover-overlay.opened {
@@ -63,116 +70,86 @@
       pointer-events: none;
     }
 
-    /* 카드 본문 등장 애니메이션 */
-    @keyframes fadeUpSlow {
-      0% {
-        opacity: 0;
-        transform: translateY(18px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .reveal-1 {
-      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .reveal-2 {
-      opacity: 0;
-      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
-    }
-    .reveal-3 {
-      opacity: 0;
-      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
-    }
-    .reveal-4 {
-      opacity: 0;
-      animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.7s forwards;
-    }
-
-    /* 배경 GIF 부드러운 노출 */
-    .bg-gif {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0;
-      transition: opacity 0.6s ease;
-      z-index: 0;
-    }
-
-    .bg-gif.active {
-      opacity: 1;
-    }
-
-    /* 이전의 은은한 어두운 스크림 오버레이 (배경 GIF 및 그라데이션 위 가독성 확보) */
+    /* 가독성용 은은한 스크림 오버레이 */
     .card-scrim {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 50% 18%, rgba(255, 244, 214, 0.28), transparent 55%),
-        linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0.56) 100%);
+        radial-gradient(circle at 50% 18%, rgba(255, 244, 214, 0.24), transparent 55%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0.58) 100%);
       pointer-events: none;
       z-index: 1;
     }
 
-    /* 수신자 모드 레이아웃 */
-    body.view-mode #editorPanel {
-      display: none;
+    /* 카드 본문 등장 애니메이션 */
+    @keyframes fadeUpSlow {
+      0% { opacity: 0; transform: translateY(16px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
+    .reveal-1 { animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .reveal-2 { opacity: 0; animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards; }
+    .reveal-3 { opacity: 0; animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards; }
+    .reveal-4 { opacity: 0; animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards; }
+
+    /* 수신자 모드(편집 패널 및 중앙 배경 업로드 컬럼 숨김) */
+    body.view-mode #editorPanel,
+    body.view-mode #bgColumn,
     body.view-mode #appHeader {
-      display: none;
+      display: none !important;
+    }
+    body.view-mode #mainGrid {
+      display: flex;
+      justify-content: center;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center py-6 px-4 sm:py-10">
+<body class="min-h-screen flex flex-col items-center py-6 px-4 sm:py-10">
 
-  <!-- 상단 타이틀 (편집 모드에서만 표시) -->
-  <header id="appHeader" class="w-full max-w-5xl text-center mb-6 sm:mb-8">
-    <p class="text-xs sm:text-sm tracking-[0.22em] text-stone-500 font-medium mb-1">
-      24 SOLAR TERMS GREETING CARD
-    </p>
-    <h1 class="font-serif-kr text-2xl sm:text-3xl font-bold text-stone-800">
-      24절기 공유 카드 만들기
+  <!-- 상단 헤더 -->
+  <header id="appHeader" class="w-full max-w-6xl text-center mb-6 sm:mb-8">
+    <h1 class="font-serif-kr text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+      공유 카드 만들기
     </h1>
     <p class="text-sm text-stone-600 mt-1.5">
-      입춘 GIF 배경과 <span class="font-semibold text-stone-800">카드 열어보기</span> 효과가 적용된 나만의 절기 카드를 만들어 보세요.
+      나만의 카드를 만들어 보세요.
     </p>
   </header>
 
-  <!-- 메인 컨테이너: 좌측 편집 패널 / 우측 9:16 카드 미리보기 -->
-  <main class="w-full max-w-5xl flex flex-col-reverse lg:flex-row items-center lg:items-start justify-center gap-8 lg:gap-12">
-
-    <!-- 좌측: 편집 패널 -->
+  <!-- 3단 반응형 메인 레이아웃 -->
+  <main
+    id="mainGrid"
+    class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[360px_1fr_1fr] gap-8 items-start justify-items-center"
+  >
+    <!-- 1열: 좌측 카드 내용 꾸미기 패널 -->
     <section
       id="editorPanel"
-      class="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-stone-200 p-6 sm:p-7"
+      class="w-full max-w-md bg-white rounded-3xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] border border-stone-200/80 p-6"
     >
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="font-serif-kr text-lg font-bold text-stone-800">
-          ✍️ 카드 내용 꾸미기
-        </h2>
-        <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-semibold">
-          GIF 지원
-        </span>
+      <div class="flex items-center gap-2 mb-5">
+        <span class="text-lg">✍️</span>
+        <h2 class="text-base sm:text-lg font-bold text-stone-800">카드 내용 꾸미기</h2>
       </div>
 
-      <!-- 절기 선택 -->
+      <!-- 오늘은 (시스템 오늘 날짜 자동 입력, 쉼표는 줄바꿈으로 변환) -->
       <div class="mb-4">
-        <label for="termSelect" class="block text-sm font-semibold text-stone-700 mb-1.5">
-          절기 선택 (24절기)
+        <label for="todayInput" class="block text-sm font-bold text-stone-700 mb-1.5">
+          오늘은
         </label>
-        <select
-          id="termSelect"
-          class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm sm:text-base text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
-        ></select>
+        <input
+          id="todayInput"
+          type="text"
+          maxlength="80"
+          placeholder="예: 2026년 12월 25일, 크리스마스입니다"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+        />
+        <p class="text-[11px] text-stone-400 mt-1">
+          ※ 쉼표(,)는 화면에 보이지 않고 줄바꿈으로 적용됩니다.
+        </p>
       </div>
 
       <!-- 받는 사람 -->
       <div class="mb-4">
-        <label for="toInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+        <label for="toInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           받는 사람 <span class="text-xs font-normal text-stone-400">(선택)</span>
         </label>
         <input
@@ -180,27 +157,27 @@
           type="text"
           maxlength="30"
           placeholder="예: 소중한 분들께"
-          class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm sm:text-base text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
       </div>
 
-      <!-- 설명문 (신규 추가: 테두리 없이 카드 중앙에 표시, 비워두면 숨김) -->
+      <!-- 설명문 -->
       <div class="mb-4">
-        <label for="descInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+        <label for="descInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           설명문 <span class="text-xs font-normal text-stone-400">(선택 · 비워두면 배경만 표시)</span>
         </label>
         <textarea
           id="descInput"
           rows="4"
           maxlength="300"
-          placeholder="절기에 대한 설명이나 덧붙이고 싶은 글을 입력하세요. (비워두면 카드 중앙에 아무것도 표시되지 않습니다.)"
-          class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm sm:text-base text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"
+          placeholder="덧붙이고 싶은 글이나 설명을 입력하세요. (비워두면 카드 중앙에 아무것도 표시되지 않습니다.)"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"
         ></textarea>
       </div>
 
       <!-- 인사말 -->
       <div class="mb-4">
-        <label for="msgInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+        <label for="msgInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           인사말
         </label>
         <textarea
@@ -208,13 +185,13 @@
           rows="3"
           maxlength="140"
           placeholder="따뜻한 안부 문구를 입력하세요."
-          class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm sm:text-base text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"
         ></textarea>
       </div>
 
       <!-- 보낸 사람 -->
       <div class="mb-5">
-        <label for="fromInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+        <label for="fromInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           보낸 사람
         </label>
         <input
@@ -222,16 +199,16 @@
           type="text"
           maxlength="30"
           placeholder="예: 박영철(8072)"
-          class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm sm:text-base text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
       </div>
 
-      <!-- 주요 버튼 영역 -->
+      <!-- 버튼 영역 -->
       <div class="space-y-2.5">
         <button
           id="previewCoverBtn"
           type="button"
-          class="w-full py-3 px-4 rounded-xl bg-amber-800 text-amber-50 text-sm sm:text-base font-semibold shadow-md hover:bg-amber-900 active:scale-[0.98] transition flex items-center justify-center gap-2"
+          class="w-full py-3 px-4 rounded-xl bg-[#7a3b0f] text-white text-sm font-bold shadow-md hover:bg-[#5f2d0b] active:scale-[0.98] transition flex items-center justify-center gap-2"
         >
           <span>💌</span>
           <span>카드 열어보기 (미리보기)</span>
@@ -240,7 +217,7 @@
         <button
           id="copyBtn"
           type="button"
-          class="w-full py-3 px-4 rounded-xl bg-stone-800 text-white text-sm sm:text-base font-semibold shadow-md hover:bg-stone-700 active:scale-[0.98] transition flex items-center justify-center gap-2"
+          class="w-full py-3 px-4 rounded-xl bg-[#1f1d1b] text-white text-sm font-bold shadow-md hover:bg-[#35312e] active:scale-[0.98] transition flex items-center justify-center gap-2"
         >
           <span>🔗</span>
           <span>내 카드 링크 복사하기</span>
@@ -255,35 +232,92 @@
         </button>
       </div>
 
-      <!-- 복사 결과 및 URL 안내 -->
       <div class="mt-4 p-3 rounded-xl bg-stone-100 border border-stone-200">
         <p class="text-[11px] font-semibold text-stone-500 mb-1">공유 링크 미리보기</p>
-        <p id="statusText" class="text-xs text-stone-600 break-all font-mono leading-relaxed"></p>
+        <p id="statusText" class="text-[11px] text-stone-600 break-all font-mono leading-relaxed"></p>
       </div>
     </section>
 
-    <!-- 우측: 9:16 세로형 카드 미리보기 및 커버 화면 -->
+    <!-- 2열: 중앙 바탕배경에 사용할 이미지 미리보기 및 업로드 -->
+    <section id="bgColumn" class="w-full flex flex-col items-center">
+      <div
+        class="frame-9-16 relative rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] border-[6px] border-[#b0a49e]/70 default-card-bg"
+      >
+        <img
+          id="bgPreviewImg"
+          src=""
+          alt="바탕배경 미리보기"
+          class="w-full h-full object-cover hidden"
+        />
+        <!-- 기본 배경일 때 안내 텍스트 -->
+        <div
+          id="bgEmptyHint"
+          class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90"
+        >
+          <span class="text-4xl mb-3">🌸</span>
+          <p class="font-serif-kr text-base font-medium drop-shadow">
+            기본 감성 배경 적용 중
+          </p>
+          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">
+            아래 버튼을 눌러 내 PC/스마트폰의<br />사진이나 GIF를 선택할 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 파일 선택 입력 (숨김) -->
+      <input
+        id="bgFileInput"
+        type="file"
+        accept="image/*"
+        class="hidden"
+      />
+
+      <div class="mt-4 flex flex-col items-center gap-2 w-full max-w-[340px]">
+        <label
+          for="bgFileInput"
+          class="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-stone-300 shadow-sm text-sm font-semibold text-stone-700 hover:bg-stone-50 active:scale-[0.98] transition text-center"
+        >
+          바탕배경에 사용할 이미지
+        </label>
+        <button
+          id="bgResetBtn"
+          type="button"
+          class="text-xs text-stone-500 underline hover:text-stone-800 hidden"
+        >
+          기본 배경으로 되돌리기
+        </button>
+      </div>
+    </section>
+
+    <!-- 3열: 우측 9:16 안부(인사)카드 실시간 미리보기 -->
     <section class="w-full flex flex-col items-center">
       <article
         id="cardEl"
-        class="card-aspect relative rounded-[28px] shadow-2xl overflow-hidden border border-white/60 select-none"
-        style="background: linear-gradient(180deg, #5a4b4f 0%, #b88a7d 55%, #3d312c 100%);"
+        class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none"
       >
-        <!-- 배경 GIF (입춘 등 gif URL이 있는 절기에서 활성화, 오류 시 자동 숨김) -->
-        <img id="bgGif" class="bg-gif" alt="24절기 배경 애니메이션" />
+        <!-- 카드 바탕 이미지 / GIF -->
+        <img
+          id="cardBgImg"
+          src=""
+          alt="카드 배경 이미지"
+          class="absolute inset-0 w-full h-full object-cover hidden z-0"
+        />
 
-        <!-- 계절 입자 캔버스 (GIF 미적용 또는 폴백 시 더욱 선명하게 동작) -->
-        <canvas id="particleCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+        <!-- 은은한 입자 애니메이션 캔버스 -->
+        <canvas
+          id="particleCanvas"
+          class="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+        ></canvas>
 
-        <!-- 이전의 은은한 어두운 스크림 오버레이 -->
+        <!-- 가독성 스크림 오버레이 -->
         <div class="card-scrim"></div>
 
-        <!-- 카드 본문 -->
+        <!-- 카드 본문 (3단 플렉스: 상단 shrink-0 / 중앙 flex-1 / 하단 shrink-0) -->
         <div
           id="cardContent"
-          class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-7 py-11 sm:py-12 text-white"
+          class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white"
         >
-          <!-- 상단: 받는 사람 배지 / 한자 / 한글 절기명 / 날짜 -->
+          <!-- 상단: 받는 사람 배지 + 오늘은 (쉼표 -> 줄바꿈) -->
           <div class="w-full shrink-0 flex flex-col items-center pt-1">
             <span
               id="toBadge"
@@ -291,90 +325,56 @@
             >
               소중한 분께
             </span>
-            <div class="reveal-2 flex flex-col items-center">
-              <p
-                id="termHanja"
-                class="font-serif-kr text-sm tracking-[0.45em] text-white/85 pl-[0.45em] mb-1.5 drop-shadow"
-              >
-                立 春
-              </p>
-              <h2
-                id="termTitle"
-                class="text-5xl font-serif-kr font-medium text-white tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
-              >
-                입춘
-              </h2>
-              <p
-                id="termDate"
-                class="text-base text-white/95 mt-2 font-medium drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]"
-              >
-                2월 4일
-              </p>
-            </div>
-          </div>
-
-          <!-- 중앙 여백 (설명문이 있을 때만 테두리 없이 표시, 비어 있어도 flex-1로 공간 유지) -->
-          <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
             <p
-              id="descDisplay"
-              class="hidden font-serif-kr text-[12px] sm:text-[13px] leading-[1.65] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+              id="todayDisplay"
+              class="reveal-2 font-serif-kr text-2xl sm:text-[26px] leading-[1.45] font-semibold text-white tracking-tight whitespace-pre-line break-keep drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
             ></p>
           </div>
 
-          <!-- 하단: 인사말 / 보낸 사람 (항상 카드 하단에 고정) -->
+          <!-- 중앙: 설명문 (인사말의 약 2/3 크기, 박스/테두리 없음, 비어 있으면 숨김) -->
+          <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
+            <p
+              id="descDisplay"
+              class="hidden font-serif-kr text-[12px] sm:text-[12.5px] leading-[1.68] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+            ></p>
+          </div>
+
+          <!-- 하단: 인사말 + 보낸 사람 드림 (위치 고정) -->
           <div class="w-full shrink-0 pb-1">
-            <div class="reveal-3 bg-black/20 backdrop-blur-[4px] rounded-2xl px-5 py-4 border border-white/20 shadow-sm">
+            <div class="reveal-3 bg-black/22 backdrop-blur-[4px] rounded-2xl px-4 py-3.5 border border-white/20 shadow-sm">
               <p
                 id="msgDisplay"
-                class="font-serif-kr text-[17px] sm:text-lg leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
-              >
-                새봄의 기운이 문턱에 닿았어요, 따뜻한 시작 되세요.
-              </p>
+                class="font-serif-kr text-[18px] leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+              ></p>
             </div>
-
             <p
               id="fromDisplay"
-              class="reveal-4 text-sm font-medium text-white/90 mt-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
-            >
-              박영철(8072) 드림
-            </p>
+              class="reveal-4 text-sm font-medium text-white/95 mt-3.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+            ></p>
           </div>
         </div>
-        <!-- 봉투 / 선물카드 스타일 '카드 열어보기' 커버 오버레이 (미니멀 반투명 블러 스타일) -->
+
+        <!-- 커버 오버레이: 카드 열어보기 전 화면 -->
         <div
           id="coverOverlay"
-          class="cover-overlay opened absolute inset-0 z-20 flex flex-col items-center justify-center p-8 text-center"
+          class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center"
         >
-          <!-- 상단 화이트 원형 아이콘 배지 -->
           <div class="w-20 h-20 rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)] flex items-center justify-center mb-5">
-            <span id="coverIcon" class="text-3xl leading-none">🌸</span>
+            <span class="text-3xl leading-none">🌸</span>
           </div>
 
-          <!-- 1. 받는 사람 -->
-          <p
-            id="coverToLine"
-            class="text-sm font-medium text-[#6e6460] mb-1.5"
-          >
+          <p id="coverToLine" class="text-sm font-medium text-[#6e6460] mb-1.5">
             소중한 분께
           </p>
 
-          <!-- 2. 절기 안부 카드 제목 -->
-          <h3
-            id="coverTitleLine"
-            class="font-serif-kr text-[26px] sm:text-[28px] font-bold text-[#24201f] tracking-tight leading-snug mb-2"
-          >
-            입춘 안부 카드
+          <h3 class="font-serif-kr text-[26px] font-bold text-[#24201f] tracking-tight leading-snug mb-2">
+            안부(인사)카드
           </h3>
 
-          <!-- 3. 보낸 사람 -->
-          <p
-            id="coverSenderLine"
-            class="text-sm text-[#6e6460] mb-8"
-          >
+          <p id="coverSenderLine" class="text-sm text-[#6e6460] mb-8">
             보낸 사람: 박영철(8072)
           </p>
 
-          <!-- 다크 차콜 캡슐형 '카드 열어보기' 버튼 -->
           <button
             id="openCardBtn"
             type="button"
@@ -386,7 +386,7 @@
       </article>
 
       <!-- 카드 하단 조작 버튼 -->
-      <div id="receiverBar" class="w-full max-w-[390px] mt-4 flex gap-2.5">
+      <div class="w-full max-w-[340px] mt-4 flex gap-2.5">
         <button
           id="reopenBtn"
           type="button"
@@ -397,63 +397,32 @@
         <button
           id="editModeBtn"
           type="button"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-stone-800 text-white text-sm font-medium shadow-sm hover:bg-stone-700 active:scale-95 transition"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-[#1f1d1b] text-white text-sm font-medium shadow-sm hover:bg-[#35312e] active:scale-95 transition"
         >
-          나도 카드 만들기
+          받는 사람 화면 보기
         </button>
       </div>
     </section>
   </main>
 
-  <!-- 복사 완료 알림 토스트 -->
+  <!-- 알림 토스트 -->
   <div
     id="toast"
     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-stone-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300"
-  >
-    카드 링크가 복사되었습니다!
-  </div>
+  ></div>
 
   <script>
-    /**
-     * 24절기 데이터 (입춘 ~ 대한)
-     * - 입춘(0번)에는 생성된 GIF 주소 적용 (로드 실패 시 파스텔 도트 + 입자 캔버스 폴백)
-     */
-    const TERMS = [
-      {
-        ko: "입춘", hanja: "立春", date: "2월 4일", season: "봄", icon: "🌸",
-        msg: "새봄의 기운이 문턱에 닿았어요,\n따뜻한 시작 되세요.",
-        bg: "linear-gradient(180deg,#5a4b4f 0%,#b88a7d 55%,#3d312c 100%)",
-        color: "#ffd8df",
-        gif: "http://googleusercontent.com/generated_animated_image/8341397176086796782"
-      },
-      { ko: "우수", hanja: "雨水", date: "2월 19일", season: "봄", icon: "💧", msg: "얼음이 녹고 단비가 내리는 날,\n마음도 부드럽게 풀리길 바라요.", bg: "linear-gradient(180deg,#465b63 0%,#8ba4a8 55%,#2b363a 100%)", color: "#d8f3ff" },
-      { ko: "경칩", hanja: "驚蟄", date: "3월 6일", season: "봄", icon: "🌱", msg: "잠든 자연이 깨어나는 계절,\n반가운 소식이 찾아오길 바랍니다.", bg: "linear-gradient(180deg,#596a3f 0%,#a7b86a 55%,#384227 100%)", color: "#fff3a1" },
-      { ko: "춘분", hanja: "春分", date: "3월 21일", season: "봄", icon: "🌸", msg: "낮과 밤이 같아지는 날,\n일상의 균형과 평안이 함께하길요.", bg: "linear-gradient(180deg,#7c6572 0%,#d6a6b8 55%,#4b3a43 100%)", color: "#ffe3ec" },
-      { ko: "청명", hanja: "淸明", date: "4월 5일", season: "봄", icon: "🌤️", msg: "하늘이 맑고 고운 날,\n덩달아 기분까지 환해지세요.", bg: "linear-gradient(180deg,#3c6e9c 0%,#7fb3d5 55%,#2b4c6b 100%)", color: "#ffffff" },
-      { ko: "곡우", hanja: "穀雨", date: "4월 20일", season: "봄", icon: "🌧️", msg: "봄비가 곡식을 살찌우듯,\n하시는 일마다 풍성해지길요.", bg: "linear-gradient(180deg,#335c4d 0%,#6d9b85 55%,#1f382f 100%)", color: "#d5f5e3" },
-      { ko: "입하", hanja: "立夏", date: "5월 5일", season: "여름", icon: "🌿", msg: "초록빛이 짙어지는 여름의 입구,\n활기찬 하루 보내세요.", bg: "linear-gradient(180deg,#2d6a4f 0%,#74c69d 55%,#1b4332 100%)", color: "#e9f5db" },
-      { ko: "소만", hanja: "小滿", date: "5월 21일", season: "여름", icon: "🍀", msg: "만물이 차오르는 계절,\n건강과 여유를 꼭 챙기세요.", bg: "linear-gradient(180deg,#4f772d 0%,#90a955 55%,#31572c 100%)", color: "#fefae0" },
-      { ko: "망종", hanja: "芒種", date: "6월 6일", season: "여름", icon: "🌾", msg: "씨앗을 거두고 심는 시기,\n노력의 결실이 맺히길 바랍니다.", bg: "linear-gradient(180deg,#6c7542 0%,#b5b96b 55%,#3e4425 100%)", color: "#fff8d6" },
-      { ko: "하지", hanja: "夏至", date: "6월 21일", season: "여름", icon: "☀️", msg: "가장 긴 낮의 빛처럼,\n웃음이 오래 머무는 하루 되세요.", bg: "linear-gradient(180deg,#2b7a9b 0%,#72c3dc 55%,#1d4e66 100%)", color: "#fff3b0" },
-      { ko: "소서", hanja: "小暑", date: "7월 7일", season: "여름", icon: "🪷", msg: "더위가 시작되는 절기,\n시원한 그늘과 휴식을 찾으세요.", bg: "linear-gradient(180deg,#2f5d62 0%,#5e8b7e 55%,#22383b 100%)", color: "#e0fbfc" },
-      { ko: "대서", hanja: "大暑", date: "7월 23일", season: "여름", icon: "🌊", msg: "한여름의 절정,\n물 많이 드시고 무탈하게 넘기세요.", bg: "linear-gradient(180deg,#1d5f8a 0%,#4895ef 55%,#12355b 100%)", color: "#caf0f8" },
-      { ko: "입추", hanja: "立秋", date: "8월 7일", season: "가을", icon: "🍂", msg: "바람결에 가을이 스며드는 날,\n잠시 숨 고르기 하세요.", bg: "linear-gradient(180deg,#8c583a 0%,#d49a6a 55%,#4a2e1d 100%)", color: "#ffe8cc" },
-      { ko: "처서", hanja: "處暑", date: "8월 23일", season: "가을", icon: "🌾", msg: "더위가 한풀 꺾이는 처서,\n밤공기가 한결 가벼워지길요.", bg: "linear-gradient(180deg,#3d405b 0%,#81b29a 55%,#25283a 100%)", color: "#f4f1de" },
-      { ko: "백로", hanja: "白露", date: "9월 8일", season: "가을", icon: "✨", msg: "풀잎마다 이슬이 맺히는 아침,\n맑고 건강한 나날 되세요.", bg: "linear-gradient(180deg,#5c6b73 0%,#9db4c0 55%,#253237 100%)", color: "#e0fbfc" },
-      { ko: "추분", hanja: "秋分", date: "9월 23일", season: "가을", icon: "🍁", msg: "풍요로운 가을의 한가운데,\n감사한 마음이 가득하길요.", bg: "linear-gradient(180deg,#9b5de5 0%,#f15bb5 0%,#f7b801 100%)", color: "#fff3b0" },
-      { ko: "한로", hanja: "寒露", date: "10월 8일", season: "가을", icon: "🍁", msg: "찬 이슬이 내리는 계절,\n옷깃 여미시고 감기 조심하세요.", bg: "linear-gradient(180deg,#4a5759 0%,#8d99ae 55%,#2b2d42 100%)", color: "#edf2f4" },
-      { ko: "상강", hanja: "霜降", date: "10월 23일", season: "가을", icon: "🍁", msg: "서리가 내리며 단풍이 물드는 날,\n아름다운 풍경 만나세요.", bg: "linear-gradient(180deg,#7f2f24 0%,#d96b43 55%,#3d1914 100%)", color: "#ffd6a5" },
-      { ko: "입동", hanja: "立冬", date: "11월 7일", season: "겨울", icon: "☕", msg: "겨울의 문턱에 들어선 날,\n따뜻한 차 한 잔 어떠세요.", bg: "linear-gradient(180deg,#5c4738 0%,#9c7a63 55%,#2f241c 100%)", color: "#faedcd" },
-      { ko: "소설", hanja: "小雪", date: "11월 22일", season: "겨울", icon: "❄️", msg: "첫눈의 기척이 설레는 날,\n포근한 저녁 보내세요.", bg: "linear-gradient(180deg,#3a506b 0%,#6c8ebf 55%,#1c2541 100%)", color: "#ffffff" },
-      { ko: "대설", hanja: "大雪", date: "12월 7일", season: "겨울", icon: "☃️", msg: "함박눈처럼 하얀 축복이\n내려앉는 계절 되세요.", bg: "linear-gradient(180deg,#4a6fa5 0%,#9bb1c9 55%,#243b55 100%)", color: "#ffffff" },
-      { ko: "동지", hanja: "冬至", date: "12월 22일", season: "겨울", icon: "🕯️", msg: "밤이 가장 길고 빛이 다시 자라는 날,\n새 희망을 품으세요.", bg: "linear-gradient(180deg,#1f2833 0%,#455a64 55%,#0b0c10 100%)", color: "#ffe5b4" },
-      { ko: "소한", hanja: "小寒", date: "1월 5일", season: "겨울", icon: "❄️", msg: "추위 속에서도 봄을 준비하는 시간,\n마음만은 따뜻하게요.", bg: "linear-gradient(180deg,#2c4257 0%,#5c768d 55%,#182633 100%)", color: "#e3f2fd" },
-      { ko: "대한", hanja: "大寒", date: "1월 20일", season: "겨울", icon: "❄️", msg: "큰 추위 끝자락,\n곧 다가올 봄을 함께 기다려요.", bg: "linear-gradient(180deg,#355c7d 0%,#6c8fa8 55%,#1b2d3e 100%)", color: "#f0f9ff" }
-    ];
+    // 시스템 오늘 날짜를 'YYYY년 M월 D일' 형식으로 반환
+    function getFormattedToday() {
+      const now = new Date();
+      return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+    }
 
-    // DOM 참조
+    const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
+    const DEFAULT_FROM = "박영철(8072)";
+
     const els = {
-      termSelect: document.getElementById("termSelect"),
+      todayInput: document.getElementById("todayInput"),
       toInput: document.getElementById("toInput"),
       descInput: document.getElementById("descInput"),
       msgInput: document.getElementById("msgInput"),
@@ -461,55 +430,87 @@
       previewCoverBtn: document.getElementById("previewCoverBtn"),
       copyBtn: document.getElementById("copyBtn"),
       resetBtn: document.getElementById("resetBtn"),
-      reopenBtn: document.getElementById("reopenBtn"),
-      editModeBtn: document.getElementById("editModeBtn"),
-      openCardBtn: document.getElementById("openCardBtn"),
       statusText: document.getElementById("statusText"),
+      bgFileInput: document.getElementById("bgFileInput"),
+      bgPreviewImg: document.getElementById("bgPreviewImg"),
+      bgEmptyHint: document.getElementById("bgEmptyHint"),
+      bgResetBtn: document.getElementById("bgResetBtn"),
       cardEl: document.getElementById("cardEl"),
+      cardBgImg: document.getElementById("cardBgImg"),
       cardContent: document.getElementById("cardContent"),
-      bgGif: document.getElementById("bgGif"),
       particleCanvas: document.getElementById("particleCanvas"),
       toBadge: document.getElementById("toBadge"),
-      termHanja: document.getElementById("termHanja"),
-      termTitle: document.getElementById("termTitle"),
-      termDate: document.getElementById("termDate"),
+      todayDisplay: document.getElementById("todayDisplay"),
       descDisplay: document.getElementById("descDisplay"),
       msgDisplay: document.getElementById("msgDisplay"),
       fromDisplay: document.getElementById("fromDisplay"),
       coverOverlay: document.getElementById("coverOverlay"),
-      coverIcon: document.getElementById("coverIcon"),
       coverToLine: document.getElementById("coverToLine"),
-      coverTitleLine: document.getElementById("coverTitleLine"),
       coverSenderLine: document.getElementById("coverSenderLine"),
+      openCardBtn: document.getElementById("openCardBtn"),
+      reopenBtn: document.getElementById("reopenBtn"),
+      editModeBtn: document.getElementById("editModeBtn"),
       toast: document.getElementById("toast")
     };
 
-    // 24절기 드롭다운 채우기
-    TERMS.forEach((t, idx) => {
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = `${idx + 1}. ${t.ko} (${t.hanja}) · ${t.date}`;
-      els.termSelect.appendChild(opt);
-    });
-
-    // GIF 배경 적용 (실패 시 자동으로 숨겨서 그라데이션+입자 캔버스 폴백)
-    function applyGif(gifUrl) {
-      if (!gifUrl) {
-        els.bgGif.classList.remove("active");
-        els.bgGif.removeAttribute("src");
-        return;
-      }
-      els.bgGif.onload = () => {
-        els.bgGif.classList.add("active");
-      };
-      els.bgGif.onerror = () => {
-        els.bgGif.classList.remove("active");
-        els.bgGif.removeAttribute("src");
-      };
-      els.bgGif.src = gifUrl;
+    // 쉼표(,)를 제거하고 줄바꿈으로 변환하는 파싱 함수
+    function parseTodayText(raw) {
+      return raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+        .join("\n");
     }
 
-    // 텍스트 등장 애니메이션 다시 재생
+    // 공유 URL 생성
+    function buildShareUrl() {
+      const url = new URL(window.location.href);
+      url.search = "";
+      if (els.todayInput.value.trim()) url.searchParams.set("today", els.todayInput.value.trim());
+      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
+      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
+      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
+      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
+      url.searchParams.set("view", "1");
+      return url.toString();
+    }
+
+    // 카드 및 커버 화면 업데이트
+    function renderCard() {
+      const todayRaw = els.todayInput.value.trim() || getFormattedToday();
+      const todayParsed = parseTodayText(todayRaw);
+
+      const toRaw = els.toInput.value.trim();
+      const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
+
+      const descText = els.descInput.value.trim();
+      const msgText = els.msgInput.value.trim() || DEFAULT_MSG;
+      const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
+
+      // 본문 적용
+      els.toBadge.textContent = recipientLabel;
+      els.todayDisplay.textContent = todayParsed;
+
+      if (descText) {
+        els.descDisplay.textContent = descText;
+        els.descDisplay.classList.remove("hidden");
+      } else {
+        els.descDisplay.textContent = "";
+        els.descDisplay.classList.add("hidden");
+      }
+
+      els.msgDisplay.textContent = msgText;
+      els.fromDisplay.textContent = `${fromText} 드림`;
+
+      // 커버 적용
+      els.coverToLine.textContent = recipientLabel;
+      els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
+
+      // 공유 URL 갱신
+      els.statusText.textContent = buildShareUrl();
+    }
+
+    // 등장 애니메이션 재생
     function replayReveal() {
       const items = els.cardContent.querySelectorAll(".reveal-1, .reveal-2, .reveal-3, .reveal-4");
       items.forEach((item) => {
@@ -519,68 +520,48 @@
       });
     }
 
-    // 공유 URL 생성
-    function buildShareUrl() {
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("term", els.termSelect.value);
-      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
-      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
-      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
-      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
-      url.searchParams.set("view", "1");
-      return url.toString();
-    }
+    // 배경 이미지 적용/해제
+    let currentObjectUrl = null;
+    function setBackgroundImage(src) {
+      if (src) {
+        els.bgPreviewImg.src = src;
+        els.bgPreviewImg.classList.remove("hidden");
+        els.bgEmptyHint.classList.add("hidden");
+        els.bgResetBtn.classList.remove("hidden");
 
-    // 카드 및 커버 화면 렌더링
-    function renderCard() {
-      const t = TERMS[Number(els.termSelect.value)] || TERMS[0];
-      const toText = els.toInput.value.trim();
-      const recipientLabel = toText ? (toText.endsWith("께") ? toText : `${toText}께`) : "소중한 분께";
-      const descText = els.descInput.value.trim();
-      const fromText = els.fromInput.value.trim() || "박영철(8072)";
-      const msgText = els.msgInput.value.trim() || t.msg;
-
-      // 이전의 풍부한 계절 그라데이션 배경 & 입춘 GIF
-      els.cardEl.style.background = t.bg;
-      applyGif(t.gif);
-
-      // 본문 텍스트 (우측 미니멀 시안 구성)
-      els.toBadge.textContent = recipientLabel;
-      els.termHanja.textContent = t.hanja.split("").join(" ");
-      els.termTitle.textContent = t.ko;
-      els.termDate.textContent = t.date;
-      if (descText) {
-        els.descDisplay.textContent = descText;
-        els.descDisplay.classList.remove("hidden");
+        els.cardBgImg.src = src;
+        els.cardBgImg.classList.remove("hidden");
       } else {
-        els.descDisplay.textContent = "";
-        els.descDisplay.classList.add("hidden");
+        els.bgPreviewImg.src = "";
+        els.bgPreviewImg.classList.add("hidden");
+        els.bgEmptyHint.classList.remove("hidden");
+        els.bgResetBtn.classList.add("hidden");
+
+        els.cardBgImg.src = "";
+        els.cardBgImg.classList.add("hidden");
       }
-      els.msgDisplay.textContent = msgText;
-      els.fromDisplay.textContent = `${fromText} 드림`;
-
-      // 커버(카드 열어보기) 텍스트 (우측 미니멀 시안 구성)
-      els.coverIcon.textContent = t.icon;
-      els.coverToLine.textContent = recipientLabel;
-      els.coverTitleLine.textContent = `${t.ko} 안부 카드`;
-      els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
-
-      // 공유 URL 미리보기 갱신
-      els.statusText.textContent = buildShareUrl();
-
-      // 입자 캔버스 색상 업데이트
-      initParticles(t.color);
     }
 
-    // 간단한 HTML 이스케이프
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    els.bgFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(file);
+      setBackgroundImage(currentObjectUrl);
+      showToast("바탕배경 이미지가 적용되었습니다!");
+    });
+
+    els.bgResetBtn.addEventListener("click", () => {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      els.bgFileInput.value = "";
+      setBackgroundImage("");
+      showToast("기본 배경으로 복원되었습니다.");
+    });
 
     // 토스트 알림
     let toastTimer = null;
@@ -595,7 +576,7 @@
       }, 2400);
     }
 
-    // 클립보드 복사 (iframe 안전 호환)
+    // 링크 복사 (iframe 호환)
     function copyLink() {
       const link = buildShareUrl();
       const temp = document.createElement("textarea");
@@ -606,7 +587,7 @@
       temp.select();
       try {
         document.execCommand("copy");
-        showToast("내 카드 링크가 복사되었습니다! 카톡이나 문자에 붙여넣으세요.");
+        showToast("내 카드 링크가 복사되었습니다!");
       } catch (e) {
         showToast("복사에 실패했습니다. 아래 주소를 직접 복사해 주세요.");
       } finally {
@@ -617,14 +598,11 @@
     // URL 파라미터 로드
     function loadFromQuery() {
       const params = new URLSearchParams(window.location.search);
-      const qTerm = Number(params.get("term"));
-      els.termSelect.value = (!Number.isNaN(qTerm) && TERMS[qTerm]) ? String(qTerm) : "0";
-      const current = TERMS[Number(els.termSelect.value)];
-
+      els.todayInput.value = params.get("today") ?? getFormattedToday();
       els.toInput.value = params.get("to") ?? "";
       els.descInput.value = params.get("desc") ?? "";
-      els.msgInput.value = params.get("msg") ?? current.msg;
-      els.fromInput.value = params.get("from") ?? "박영철(8072)";
+      els.msgInput.value = params.get("msg") ?? DEFAULT_MSG;
+      els.fromInput.value = params.get("from") ?? DEFAULT_FROM;
 
       if (params.get("view") === "1") {
         document.body.classList.add("view-mode");
@@ -632,23 +610,14 @@
         els.editModeBtn.textContent = "나도 카드 만들기";
       } else {
         document.body.classList.remove("view-mode");
-        els.coverOverlay.classList.add("opened");
+        els.coverOverlay.classList.remove("opened");
         els.editModeBtn.textContent = "받는 사람 화면 보기";
       }
     }
 
     // 이벤트 연결
-    els.termSelect.addEventListener("change", () => {
-      const selected = TERMS[Number(els.termSelect.value)];
-      if (selected) {
-        els.msgInput.value = selected.msg;
-      }
-      renderCard();
-      replayReveal();
-    });
-
-    [els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((input) => {
-      input.addEventListener("input", renderCard);
+    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
+      el.addEventListener("input", renderCard);
     });
 
     els.previewCoverBtn.addEventListener("click", () => {
@@ -670,7 +639,6 @@
         els.coverOverlay.classList.remove("opened");
         els.editModeBtn.textContent = "나도 카드 만들기";
       } else {
-        els.coverOverlay.classList.add("opened");
         els.editModeBtn.textContent = "받는 사람 화면 보기";
       }
     });
@@ -678,37 +646,33 @@
     els.copyBtn.addEventListener("click", copyLink);
 
     els.resetBtn.addEventListener("click", () => {
-      els.termSelect.value = "0";
+      els.todayInput.value = getFormattedToday();
       els.toInput.value = "";
       els.descInput.value = "";
-      els.msgInput.value = TERMS[0].msg;
-      els.fromInput.value = "박영철(8072)";
+      els.msgInput.value = DEFAULT_MSG;
+      els.fromInput.value = DEFAULT_FROM;
       renderCard();
       replayReveal();
-      showToast("입춘 기본값으로 복원되었습니다.");
+      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
     });
 
-    // 움직이는 계절 입자 캔버스
+    // 부드러운 입자 캔버스 애니메이션
     const ctx = els.particleCanvas.getContext("2d");
     let particles = [];
-    let currentColor = "#ffd8df";
     let rafId = null;
 
-    function initParticles(color) {
-      currentColor = color;
+    function initParticles() {
       const rect = els.cardEl.getBoundingClientRect();
       els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
       els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
-
-      particles = Array.from({ length: 26 }, () => ({
+      particles = Array.from({ length: 24 }, () => ({
         x: Math.random() * els.particleCanvas.width,
         y: Math.random() * els.particleCanvas.height,
-        r: 2 + Math.random() * 3.5,
-        vy: 0.55 + Math.random() * 1.05,
-        vx: (Math.random() - 0.5) * 0.65,
-        alpha: 0.35 + Math.random() * 0.5
+        r: 1.8 + Math.random() * 3.2,
+        vy: 0.45 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.5,
+        alpha: 0.3 + Math.random() * 0.5
       }));
-
       if (!rafId) loopParticles();
     }
 
@@ -716,32 +680,28 @@
       const w = els.particleCanvas.width;
       const h = els.particleCanvas.height;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = currentColor;
-
+      ctx.fillStyle = "#fff1f2";
       for (const p of particles) {
         ctx.globalAlpha = p.alpha;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
-
         p.y += p.vy;
         p.x += p.vx;
-        if (p.y > h + 10) {
-          p.y = -10;
-          p.x = Math.random() * w;
-        }
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
         if (p.x < -10) p.x = w + 10;
         if (p.x > w + 10) p.x = -10;
       }
-
       ctx.globalAlpha = 1;
       rafId = requestAnimationFrame(loopParticles);
     }
 
-    // 초기화 실행
-    loadFromQuery();
-    renderCard();
-    window.addEventListener("resize", () => initParticles(currentColor));
+    window.addEventListener("load", () => {
+      loadFromQuery();
+      renderCard();
+      initParticles();
+    });
+    window.addEventListener("resize", initParticles);
   </script>
 </body>
 </html>
