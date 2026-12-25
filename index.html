@@ -190,7 +190,7 @@
       </div>
 
       <!-- 보낸 사람 -->
-      <div class="mb-5">
+      <div class="mb-4">
         <label for="fromInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           보낸 사람
         </label>
@@ -201,6 +201,23 @@
           placeholder="예: 박영철(8072)"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
+      </div>
+
+      <!-- 저장소 배경 파일명 (?bg= 공유용) -->
+      <div class="mb-5">
+        <label for="bgPathInput" class="block text-sm font-bold text-stone-700 mb-1.5">
+          공유용 배경 파일명 <span class="text-xs font-normal text-stone-400">(선택 · ?bg=)</span>
+        </label>
+        <input
+          id="bgPathInput"
+          type="text"
+          maxlength="120"
+          placeholder="예: ipchun.gif 또는 assets/weather-bg.jpg"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
+        />
+        <p class="text-[11px] text-stone-400 mt-1">
+          ※ GitHub 저장소에 올린 이미지/GIF 경로를 적으면 링크(?bg=)에 함께 저장됩니다.
+        </p>
       </div>
 
       <!-- 버튼 영역 -->
@@ -415,293 +432,3 @@
     // 시스템 오늘 날짜를 'YYYY년 M월 D일' 형식으로 반환
     function getFormattedToday() {
       const now = new Date();
-      return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
-    }
-
-    const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
-    const DEFAULT_FROM = "박영철(8072)";
-
-    const els = {
-      todayInput: document.getElementById("todayInput"),
-      toInput: document.getElementById("toInput"),
-      descInput: document.getElementById("descInput"),
-      msgInput: document.getElementById("msgInput"),
-      fromInput: document.getElementById("fromInput"),
-      previewCoverBtn: document.getElementById("previewCoverBtn"),
-      copyBtn: document.getElementById("copyBtn"),
-      resetBtn: document.getElementById("resetBtn"),
-      statusText: document.getElementById("statusText"),
-      bgFileInput: document.getElementById("bgFileInput"),
-      bgPreviewImg: document.getElementById("bgPreviewImg"),
-      bgEmptyHint: document.getElementById("bgEmptyHint"),
-      bgResetBtn: document.getElementById("bgResetBtn"),
-      cardEl: document.getElementById("cardEl"),
-      cardBgImg: document.getElementById("cardBgImg"),
-      cardContent: document.getElementById("cardContent"),
-      particleCanvas: document.getElementById("particleCanvas"),
-      toBadge: document.getElementById("toBadge"),
-      todayDisplay: document.getElementById("todayDisplay"),
-      descDisplay: document.getElementById("descDisplay"),
-      msgDisplay: document.getElementById("msgDisplay"),
-      fromDisplay: document.getElementById("fromDisplay"),
-      coverOverlay: document.getElementById("coverOverlay"),
-      coverToLine: document.getElementById("coverToLine"),
-      coverSenderLine: document.getElementById("coverSenderLine"),
-      openCardBtn: document.getElementById("openCardBtn"),
-      reopenBtn: document.getElementById("reopenBtn"),
-      editModeBtn: document.getElementById("editModeBtn"),
-      toast: document.getElementById("toast")
-    };
-
-    // 쉼표(,)를 제거하고 줄바꿈으로 변환하는 파싱 함수
-    function parseTodayText(raw) {
-      return raw
-        .split(",")
-        .map((part) => part.trim())
-        .filter((part) => part.length > 0)
-        .join("\n");
-    }
-
-    // 공유 URL 생성
-    function buildShareUrl() {
-      const url = new URL(window.location.href);
-      url.search = "";
-      if (els.todayInput.value.trim()) url.searchParams.set("today", els.todayInput.value.trim());
-      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
-      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
-      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
-      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
-      url.searchParams.set("view", "1");
-      return url.toString();
-    }
-
-    // 카드 및 커버 화면 업데이트
-    function renderCard() {
-      const todayRaw = els.todayInput.value.trim() || getFormattedToday();
-      const todayParsed = parseTodayText(todayRaw);
-
-      const toRaw = els.toInput.value.trim();
-      const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
-
-      const descText = els.descInput.value.trim();
-      const msgText = els.msgInput.value.trim() || DEFAULT_MSG;
-      const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
-
-      // 본문 적용
-      els.toBadge.textContent = recipientLabel;
-      els.todayDisplay.textContent = todayParsed;
-
-      if (descText) {
-        els.descDisplay.textContent = descText;
-        els.descDisplay.classList.remove("hidden");
-      } else {
-        els.descDisplay.textContent = "";
-        els.descDisplay.classList.add("hidden");
-      }
-
-      els.msgDisplay.textContent = msgText;
-      els.fromDisplay.textContent = `${fromText} 드림`;
-
-      // 커버 적용
-      els.coverToLine.textContent = recipientLabel;
-      els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
-
-      // 공유 URL 갱신
-      els.statusText.textContent = buildShareUrl();
-    }
-
-    // 등장 애니메이션 재생
-    function replayReveal() {
-      const items = els.cardContent.querySelectorAll(".reveal-1, .reveal-2, .reveal-3, .reveal-4");
-      items.forEach((item) => {
-        item.style.animation = "none";
-        void item.offsetWidth;
-        item.style.animation = "";
-      });
-    }
-
-    // 배경 이미지 적용/해제
-    let currentObjectUrl = null;
-    function setBackgroundImage(src) {
-      if (src) {
-        els.bgPreviewImg.src = src;
-        els.bgPreviewImg.classList.remove("hidden");
-        els.bgEmptyHint.classList.add("hidden");
-        els.bgResetBtn.classList.remove("hidden");
-
-        els.cardBgImg.src = src;
-        els.cardBgImg.classList.remove("hidden");
-      } else {
-        els.bgPreviewImg.src = "";
-        els.bgPreviewImg.classList.add("hidden");
-        els.bgEmptyHint.classList.remove("hidden");
-        els.bgResetBtn.classList.add("hidden");
-
-        els.cardBgImg.src = "";
-        els.cardBgImg.classList.add("hidden");
-      }
-    }
-
-    els.bgFileInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-      }
-      currentObjectUrl = URL.createObjectURL(file);
-      setBackgroundImage(currentObjectUrl);
-      showToast("바탕배경 이미지가 적용되었습니다!");
-    });
-
-    els.bgResetBtn.addEventListener("click", () => {
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-      els.bgFileInput.value = "";
-      setBackgroundImage("");
-      showToast("기본 배경으로 복원되었습니다.");
-    });
-
-    // 토스트 알림
-    let toastTimer = null;
-    function showToast(message) {
-      els.toast.textContent = message;
-      els.toast.classList.remove("opacity-0", "translate-y-4");
-      els.toast.classList.add("opacity-100", "translate-y-0");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        els.toast.classList.add("opacity-0", "translate-y-4");
-        els.toast.classList.remove("opacity-100", "translate-y-0");
-      }, 2400);
-    }
-
-    // 링크 복사 (iframe 호환)
-    function copyLink() {
-      const link = buildShareUrl();
-      const temp = document.createElement("textarea");
-      temp.value = link;
-      temp.style.position = "fixed";
-      temp.style.opacity = "0";
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand("copy");
-        showToast("내 카드 링크가 복사되었습니다!");
-      } catch (e) {
-        showToast("복사에 실패했습니다. 아래 주소를 직접 복사해 주세요.");
-      } finally {
-        document.body.removeChild(temp);
-      }
-    }
-
-    // URL 파라미터 로드
-    function loadFromQuery() {
-      const params = new URLSearchParams(window.location.search);
-      els.todayInput.value = params.get("today") ?? getFormattedToday();
-      els.toInput.value = params.get("to") ?? "";
-      els.descInput.value = params.get("desc") ?? "";
-      els.msgInput.value = params.get("msg") ?? DEFAULT_MSG;
-      els.fromInput.value = params.get("from") ?? DEFAULT_FROM;
-
-      if (params.get("view") === "1") {
-        document.body.classList.add("view-mode");
-        els.coverOverlay.classList.remove("opened");
-        els.editModeBtn.textContent = "나도 카드 만들기";
-      } else {
-        document.body.classList.remove("view-mode");
-        els.coverOverlay.classList.remove("opened");
-        els.editModeBtn.textContent = "받는 사람 화면 보기";
-      }
-    }
-
-    // 이벤트 연결
-    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
-      el.addEventListener("input", renderCard);
-    });
-
-    els.previewCoverBtn.addEventListener("click", () => {
-      els.coverOverlay.classList.remove("opened");
-    });
-
-    els.openCardBtn.addEventListener("click", () => {
-      els.coverOverlay.classList.add("opened");
-      replayReveal();
-    });
-
-    els.reopenBtn.addEventListener("click", () => {
-      els.coverOverlay.classList.remove("opened");
-    });
-
-    els.editModeBtn.addEventListener("click", () => {
-      const isViewMode = document.body.classList.toggle("view-mode");
-      if (isViewMode) {
-        els.coverOverlay.classList.remove("opened");
-        els.editModeBtn.textContent = "나도 카드 만들기";
-      } else {
-        els.editModeBtn.textContent = "받는 사람 화면 보기";
-      }
-    });
-
-    els.copyBtn.addEventListener("click", copyLink);
-
-    els.resetBtn.addEventListener("click", () => {
-      els.todayInput.value = getFormattedToday();
-      els.toInput.value = "";
-      els.descInput.value = "";
-      els.msgInput.value = DEFAULT_MSG;
-      els.fromInput.value = DEFAULT_FROM;
-      renderCard();
-      replayReveal();
-      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
-    });
-
-    // 부드러운 입자 캔버스 애니메이션
-    const ctx = els.particleCanvas.getContext("2d");
-    let particles = [];
-    let rafId = null;
-
-    function initParticles() {
-      const rect = els.cardEl.getBoundingClientRect();
-      els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
-      els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
-      particles = Array.from({ length: 24 }, () => ({
-        x: Math.random() * els.particleCanvas.width,
-        y: Math.random() * els.particleCanvas.height,
-        r: 1.8 + Math.random() * 3.2,
-        vy: 0.45 + Math.random() * 0.9,
-        vx: (Math.random() - 0.5) * 0.5,
-        alpha: 0.3 + Math.random() * 0.5
-      }));
-      if (!rafId) loopParticles();
-    }
-
-    function loopParticles() {
-      const w = els.particleCanvas.width;
-      const h = els.particleCanvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#fff1f2";
-      for (const p of particles) {
-        ctx.globalAlpha = p.alpha;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        p.y += p.vy;
-        p.x += p.vx;
-        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-      }
-      ctx.globalAlpha = 1;
-      rafId = requestAnimationFrame(loopParticles);
-    }
-
-    window.addEventListener("load", () => {
-      loadFromQuery();
-      renderCard();
-      initParticles();
-    });
-    window.addEventListener("resize", initParticles);
-  </script>
-</body>
-</html>
