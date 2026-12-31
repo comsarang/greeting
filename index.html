@@ -38,6 +38,22 @@
       font-family: "Noto Serif KR", Georgia, serif;
     }
 
+    /* Tailwind 로드 지연 시에도 3단 그리드 유지 */
+    #mainGrid {
+      width: 100%;
+      max-width: 1152px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      align-items: start;
+      justify-items: center;
+    }
+    @media (min-width: 1024px) {
+      #mainGrid {
+        grid-template-columns: 360px minmax(0, 1fr) minmax(0, 1fr);
+      }
+    }
+
     /* 9:16 세로형 프레임 */
     .frame-9-16 {
       aspect-ratio: 9 / 16;
@@ -139,7 +155,7 @@
           id="todayInput"
           type="text"
           maxlength="80"
-          placeholder="예: 2026년 12월 25일, 크리스마스입니다"
+          placeholder="예: 2026년 12월 31일, 한 해의 마지막 날입니다"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
         <p class="text-[11px] text-stone-400 mt-1">
@@ -212,7 +228,7 @@
           id="bgPathInput"
           type="text"
           maxlength="120"
-          placeholder="예: ipchun.gif 또는 assets/weather-bg.jpg"
+          placeholder="예: ipchun.gif 또는 assets/new_year-bg.jpg"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
         <p class="text-[11px] text-stone-400 mt-1">
@@ -229,7 +245,7 @@
           id="cardKeyInput"
           type="text"
           maxlength="80"
-          placeholder="예: 2026-12-25-im"
+          placeholder="예: 2026-12-30-im"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
         <p class="text-[11px] text-stone-400 mt-1">
@@ -446,7 +462,6 @@
   ></div>
 
   <script>
-    // 시스템 오늘 날짜를 'YYYY년 M월 D일' 형식으로 반환
     function getFormattedToday() {
       const now = new Date();
       return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
@@ -489,7 +504,6 @@
       toast: document.getElementById("toast")
     };
 
-    // 저장소 내 상대경로만 허용(?bg= 공유 안전성 확보)
     function sanitizeBgPath(raw) {
       if (!raw) return "";
       const trimmed = raw.trim();
@@ -499,14 +513,12 @@
       return cleaned.startsWith("./") ? cleaned : `./${cleaned}`;
     }
 
-    // JSON 카드 키 검증 (영문, 숫자, -, _ 만 허용)
     function sanitizeCardKey(raw) {
       if (!raw) return "";
       const key = raw.trim();
       return /^[a-zA-Z0-9_-]{1,80}$/.test(key) ? key : "";
     }
 
-    // 쉼표(,)를 제거하고 줄바꿈으로 변환하는 파싱 함수
     function parseTodayText(raw) {
       return raw
         .split(",")
@@ -515,7 +527,6 @@
         .join("\n");
     }
 
-    // 공유 URL 생성 (?c= 우선, 없으면 기존 쿼리 + ?bg=)
     function buildShareUrl() {
       const url = new URL(window.location.href);
       url.search = "";
@@ -542,7 +553,6 @@
       return url.toString();
     }
 
-    // 카드 및 커버 화면 업데이트
     function renderCard() {
       const todayRaw = els.todayInput.value.trim() || getFormattedToday();
       const todayParsed = parseTodayText(todayRaw);
@@ -554,7 +564,6 @@
       const msgText = els.msgInput.value.trim() || DEFAULT_MSG;
       const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
 
-      // 본문 적용
       els.toBadge.textContent = recipientLabel;
       els.todayDisplay.textContent = todayParsed;
 
@@ -569,15 +578,12 @@
       els.msgDisplay.textContent = msgText;
       els.fromDisplay.textContent = `${fromText} 드림`;
 
-      // 커버 적용
       els.coverToLine.textContent = recipientLabel;
       els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
 
-      // 공유 URL 갱신
       els.statusText.textContent = buildShareUrl();
     }
 
-    // 등장 애니메이션 재생
     function replayReveal() {
       const items = els.cardContent.querySelectorAll(".reveal-1, .reveal-2, .reveal-3, .reveal-4");
       items.forEach((item) => {
@@ -587,7 +593,6 @@
       });
     }
 
-    // 배경 이미지 적용/해제
     let currentObjectUrl = null;
     function setBackgroundImage(src) {
       if (src) {
@@ -660,7 +665,6 @@
       showToast("기본 배경으로 복원되었습니다.");
     });
 
-    // 토스트 알림
     let toastTimer = null;
     function showToast(message) {
       els.toast.textContent = message;
@@ -673,7 +677,6 @@
       }, 2600);
     }
 
-    // 링크 복사 (iframe 호환)
     function copyLink() {
       const link = buildShareUrl();
       const temp = document.createElement("textarea");
@@ -725,14 +728,13 @@
       }
     }
 
-    // URL 파라미터 및 ?c= JSON 로드
     async function loadFromQuery() {
       const params = new URLSearchParams(window.location.search);
       const cardKey = sanitizeCardKey(params.get("c"));
       const isView = params.get("view") === "1";
 
       els.cardKeyInput.value = cardKey;
-      applyViewMode(isView); // JSON 로딩 전에도 수신자 모드 우선 적용
+      applyViewMode(isView);
 
       if (cardKey) {
         try {
@@ -764,7 +766,6 @@
       renderCard();
     }
 
-    // 이벤트 연결
     [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
       el.addEventListener("input", renderCard);
     });
@@ -813,7 +814,6 @@
       showToast("오늘 날짜와 기본값으로 복원되었습니다.");
     });
 
-    // 부드러운 입자 캔버스 애니메이션
     const ctx = els.particleCanvas.getContext("2d");
     let particles = [];
     let rafId = null;
