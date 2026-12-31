@@ -267,4 +267,598 @@
       </div>
 
       <div class="mt-4 p-3 rounded-xl bg-stone-100 border border-stone-200">
-        <p class="text-[11px] font-semibold text-stone-500 mb-1">공유 링크 미리
+        <p class="text-[11px] font-semibold text-stone-500 mb-1">공유 링크 미리보기</p>
+        <p id="statusText" class="text-[11px] text-stone-600 break-all font-mono leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- 2열: 중앙 바탕배경에 사용할 이미지 미리보기 및 업로드 -->
+    <section id="bgColumn" class="w-full flex flex-col items-center">
+      <div
+        class="frame-9-16 relative rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] border-[6px] border-[#b0a49e]/70 default-card-bg"
+      >
+        <img
+          id="bgPreviewImg"
+          src=""
+          alt="바탕배경 미리보기"
+          class="w-full h-full object-cover hidden"
+        />
+        <!-- 기본 배경일 때 안내 텍스트 -->
+        <div
+          id="bgEmptyHint"
+          class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90"
+        >
+          <span class="text-4xl mb-3">🌸</span>
+          <p class="font-serif-kr text-base font-medium drop-shadow">
+            기본 감성 배경 적용 중
+          </p>
+          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">
+            아래 버튼을 눌러 내 PC/스마트폰의<br />사진이나 GIF를 선택할 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 파일 선택 입력 (숨김) -->
+      <input
+        id="bgFileInput"
+        type="file"
+        accept="image/*"
+        class="hidden"
+      />
+
+      <div class="mt-4 flex flex-col items-center gap-2 w-full max-w-[340px]">
+        <label
+          for="bgFileInput"
+          class="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-stone-300 shadow-sm text-sm font-semibold text-stone-700 hover:bg-stone-50 active:scale-[0.98] transition text-center"
+        >
+          바탕배경에 사용할 이미지
+        </label>
+        <button
+          id="bgResetBtn"
+          type="button"
+          class="text-xs text-stone-500 underline hover:text-stone-800 hidden"
+        >
+          기본 배경으로 되돌리기
+        </button>
+      </div>
+    </section>
+
+    <!-- 3열: 우측 9:16 안부(인사)카드 실시간 미리보기 -->
+    <section class="w-full flex flex-col items-center">
+      <article
+        id="cardEl"
+        class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none"
+      >
+        <!-- 카드 바탕 이미지 / GIF -->
+        <img
+          id="cardBgImg"
+          src=""
+          alt="카드 배경 이미지"
+          class="absolute inset-0 w-full h-full object-cover hidden z-0"
+        />
+
+        <!-- 은은한 입자 애니메이션 캔버스 -->
+        <canvas
+          id="particleCanvas"
+          class="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+        ></canvas>
+
+        <!-- 가독성 스크림 오버레이 -->
+        <div class="card-scrim"></div>
+
+        <!-- 카드 본문 (3단 플렉스: 상단 shrink-0 / 중앙 flex-1 / 하단 shrink-0) -->
+        <div
+          id="cardContent"
+          class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white"
+        >
+          <!-- 상단: 받는 사람 배지 + 오늘은 (쉼표 -> 줄바꿈) -->
+          <div class="w-full shrink-0 flex flex-col items-center pt-1">
+            <span
+              id="toBadge"
+              class="reveal-1 inline-block rounded-full bg-white/95 px-4 py-1.5 text-sm font-medium text-[#24201f] shadow-md mb-5"
+            >
+              소중한 분께
+            </span>
+            <p
+              id="todayDisplay"
+              class="reveal-2 font-serif-kr text-2xl sm:text-[26px] leading-[1.45] font-semibold text-white tracking-tight whitespace-pre-line break-keep drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
+            ></p>
+          </div>
+
+          <!-- 중앙: 설명문 (인사말의 약 2/3 크기, 박스/테두리 없음, 비어 있으면 숨김) -->
+          <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
+            <p
+              id="descDisplay"
+              class="hidden font-serif-kr text-[12px] sm:text-[12.5px] leading-[1.68] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+            ></p>
+          </div>
+
+          <!-- 하단: 인사말 + 보낸 사람 드림 (위치 고정) -->
+          <div class="w-full shrink-0 pb-1">
+            <div class="reveal-3 bg-black/22 backdrop-blur-[4px] rounded-2xl px-4 py-3.5 border border-white/20 shadow-sm">
+              <p
+                id="msgDisplay"
+                class="font-serif-kr text-[18px] leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+              ></p>
+            </div>
+            <p
+              id="fromDisplay"
+              class="reveal-4 text-sm font-medium text-white/95 mt-3.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+            ></p>
+          </div>
+        </div>
+
+        <!-- 커버 오버레이: 카드 열어보기 전 화면 -->
+        <div
+          id="coverOverlay"
+          class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center"
+        >
+          <div class="w-20 h-20 rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)] flex items-center justify-center mb-5">
+            <span class="text-3xl leading-none">🌸</span>
+          </div>
+
+          <p id="coverToLine" class="text-sm font-medium text-[#6e6460] mb-1.5">
+            소중한 분께
+          </p>
+
+          <h3 class="font-serif-kr text-[26px] font-bold text-[#24201f] tracking-tight leading-snug mb-2">
+            안부(인사)카드
+          </h3>
+
+          <p id="coverSenderLine" class="text-sm text-[#6e6460] mb-8">
+            보낸 사람: 박영철(8072)
+          </p>
+
+          <button
+            id="openCardBtn"
+            type="button"
+            class="px-9 py-3.5 rounded-full bg-[#24201f] text-white text-[15px] font-bold tracking-wide shadow-[0_8px_20px_rgba(36,32,31,0.28)] hover:bg-[#3a3432] active:scale-95 transition"
+          >
+            카드 열어보기
+          </button>
+        </div>
+      </article>
+
+      <!-- 카드 하단 조작 버튼 -->
+      <div class="w-full max-w-[340px] mt-4 flex gap-2.5">
+        <button
+          id="reopenBtn"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-white border border-stone-300 text-stone-700 text-sm font-medium shadow-sm hover:bg-stone-50 active:scale-95 transition"
+        >
+          처음으로 (다시 열기)
+        </button>
+        <button
+          id="editModeBtn"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-[#1f1d1b] text-white text-sm font-medium shadow-sm hover:bg-[#35312e] active:scale-95 transition"
+        >
+          받는 사람 화면 보기
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 알림 토스트 -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-stone-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300"
+  ></div>
+
+  <script>
+    // 시스템 오늘 날짜를 'YYYY년 M월 D일' 형식으로 반환
+    function getFormattedToday() {
+      const now = new Date();
+      return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+    }
+
+    const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
+    const DEFAULT_FROM = "박영철(8072)";
+
+    const els = {
+      todayInput: document.getElementById("todayInput"),
+      toInput: document.getElementById("toInput"),
+      descInput: document.getElementById("descInput"),
+      msgInput: document.getElementById("msgInput"),
+      fromInput: document.getElementById("fromInput"),
+      bgPathInput: document.getElementById("bgPathInput"),
+      cardKeyInput: document.getElementById("cardKeyInput"),
+      previewCoverBtn: document.getElementById("previewCoverBtn"),
+      copyBtn: document.getElementById("copyBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      statusText: document.getElementById("statusText"),
+      bgFileInput: document.getElementById("bgFileInput"),
+      bgPreviewImg: document.getElementById("bgPreviewImg"),
+      bgEmptyHint: document.getElementById("bgEmptyHint"),
+      bgResetBtn: document.getElementById("bgResetBtn"),
+      cardEl: document.getElementById("cardEl"),
+      cardBgImg: document.getElementById("cardBgImg"),
+      cardContent: document.getElementById("cardContent"),
+      particleCanvas: document.getElementById("particleCanvas"),
+      toBadge: document.getElementById("toBadge"),
+      todayDisplay: document.getElementById("todayDisplay"),
+      descDisplay: document.getElementById("descDisplay"),
+      msgDisplay: document.getElementById("msgDisplay"),
+      fromDisplay: document.getElementById("fromDisplay"),
+      coverOverlay: document.getElementById("coverOverlay"),
+      coverToLine: document.getElementById("coverToLine"),
+      coverSenderLine: document.getElementById("coverSenderLine"),
+      openCardBtn: document.getElementById("openCardBtn"),
+      reopenBtn: document.getElementById("reopenBtn"),
+      editModeBtn: document.getElementById("editModeBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    // 저장소 내 상대경로만 허용(?bg= 공유 안전성 확보)
+    function sanitizeBgPath(raw) {
+      if (!raw) return "";
+      const trimmed = raw.trim();
+      if (/^(https?:|data:|blob:|javascript:)/i.test(trimmed)) return "";
+      const cleaned = trimmed.replace(/^\/+/, "");
+      if (!cleaned || cleaned.includes("..")) return "";
+      return cleaned.startsWith("./") ? cleaned : `./${cleaned}`;
+    }
+
+    // JSON 카드 키 검증 (영문, 숫자, -, _ 만 허용)
+    function sanitizeCardKey(raw) {
+      if (!raw) return "";
+      const key = raw.trim();
+      return /^[a-zA-Z0-9_-]{1,80}$/.test(key) ? key : "";
+    }
+
+    // 쉼표(,)를 제거하고 줄바꿈으로 변환하는 파싱 함수
+    function parseTodayText(raw) {
+      return raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+        .join("\n");
+    }
+
+    // 공유 URL 생성 (?c= 우선, 없으면 기존 쿼리 + ?bg=)
+    function buildShareUrl() {
+      const url = new URL(window.location.href);
+      url.search = "";
+
+      const cardKey = sanitizeCardKey(els.cardKeyInput.value);
+      if (cardKey) {
+        url.searchParams.set("c", cardKey);
+        url.searchParams.set("view", "1");
+        return url.toString();
+      }
+
+      if (els.todayInput.value.trim()) url.searchParams.set("today", els.todayInput.value.trim());
+      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
+      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
+      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
+      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
+
+      const safeBg = sanitizeBgPath(els.bgPathInput.value);
+      if (safeBg) {
+        url.searchParams.set("bg", safeBg.replace(/^\.\//, ""));
+      }
+
+      url.searchParams.set("view", "1");
+      return url.toString();
+    }
+
+    // 카드 및 커버 화면 업데이트
+    function renderCard() {
+      const todayRaw = els.todayInput.value.trim() || getFormattedToday();
+      const todayParsed = parseTodayText(todayRaw);
+
+      const toRaw = els.toInput.value.trim();
+      const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
+
+      const descText = els.descInput.value.trim();
+      const msgText = els.msgInput.value.trim() || DEFAULT_MSG;
+      const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
+
+      // 본문 적용
+      els.toBadge.textContent = recipientLabel;
+      els.todayDisplay.textContent = todayParsed;
+
+      if (descText) {
+        els.descDisplay.textContent = descText;
+        els.descDisplay.classList.remove("hidden");
+      } else {
+        els.descDisplay.textContent = "";
+        els.descDisplay.classList.add("hidden");
+      }
+
+      els.msgDisplay.textContent = msgText;
+      els.fromDisplay.textContent = `${fromText} 드림`;
+
+      // 커버 적용
+      els.coverToLine.textContent = recipientLabel;
+      els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
+
+      // 공유 URL 갱신
+      els.statusText.textContent = buildShareUrl();
+    }
+
+    // 등장 애니메이션 재생
+    function replayReveal() {
+      const items = els.cardContent.querySelectorAll(".reveal-1, .reveal-2, .reveal-3, .reveal-4");
+      items.forEach((item) => {
+        item.style.animation = "none";
+        void item.offsetWidth;
+        item.style.animation = "";
+      });
+    }
+
+    // 배경 이미지 적용/해제
+    let currentObjectUrl = null;
+    function setBackgroundImage(src) {
+      if (src) {
+        els.bgPreviewImg.src = src;
+        els.bgPreviewImg.classList.remove("hidden");
+        els.bgEmptyHint.classList.add("hidden");
+        els.bgResetBtn.classList.remove("hidden");
+
+        els.cardBgImg.src = src;
+        els.cardBgImg.classList.remove("hidden");
+      } else {
+        els.bgPreviewImg.src = "";
+        els.bgPreviewImg.classList.add("hidden");
+        els.bgEmptyHint.classList.remove("hidden");
+        els.bgResetBtn.classList.add("hidden");
+
+        els.cardBgImg.src = "";
+        els.cardBgImg.classList.add("hidden");
+      }
+    }
+
+    els.cardBgImg.addEventListener("error", () => {
+      if (currentObjectUrl) return;
+      setBackgroundImage("");
+    });
+
+    els.bgPathInput.addEventListener("input", () => {
+      const safeBg = sanitizeBgPath(els.bgPathInput.value);
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      if (safeBg) {
+        setBackgroundImage(safeBg);
+      } else if (!els.bgPathInput.value.trim()) {
+        setBackgroundImage("");
+      }
+      renderCard();
+    });
+
+    els.cardKeyInput.addEventListener("input", () => {
+      renderCard();
+    });
+
+    els.bgFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(file);
+      setBackgroundImage(currentObjectUrl);
+
+      if (!els.bgPathInput.value.trim()) {
+        els.bgPathInput.value = `assets/${file.name}`;
+      }
+      renderCard();
+      showToast("미리보기 적용 완료! 공유용엔 저장소 경로(?bg=)를 확인하세요.");
+    });
+
+    els.bgResetBtn.addEventListener("click", () => {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      els.bgFileInput.value = "";
+      els.bgPathInput.value = "";
+      setBackgroundImage("");
+      renderCard();
+      showToast("기본 배경으로 복원되었습니다.");
+    });
+
+    // 토스트 알림
+    let toastTimer = null;
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.remove("opacity-0", "translate-y-4");
+      els.toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add("opacity-0", "translate-y-4");
+        els.toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
+    }
+
+    // 링크 복사 (iframe 호환)
+    function copyLink() {
+      const link = buildShareUrl();
+      const temp = document.createElement("textarea");
+      temp.value = link;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        if (!sanitizeCardKey(els.cardKeyInput.value) && currentObjectUrl && !sanitizeBgPath(els.bgPathInput.value)) {
+          showToast("링크 복사 완료! 로컬 파일은 저장소 업로드 후 ?bg=를 확인하세요.");
+        } else {
+          showToast("내 카드 링크가 복사되었습니다!");
+        }
+      } catch (e) {
+        showToast("복사에 실패했습니다. 아래 주소를 직접 복사해 주세요.");
+      } finally {
+        document.body.removeChild(temp);
+      }
+    }
+
+    function applyViewMode(isView) {
+      if (isView) {
+        document.body.classList.add("view-mode");
+        els.coverOverlay.classList.remove("opened");
+        els.editModeBtn.textContent = "나도 카드 만들기";
+      } else {
+        document.body.classList.remove("view-mode");
+        els.coverOverlay.classList.remove("opened");
+        els.editModeBtn.textContent = "받는 사람 화면 보기";
+      }
+    }
+
+    function applyCardValues(data, params) {
+      els.todayInput.value = data.today ?? getFormattedToday();
+      els.toInput.value = data.to ?? "";
+      els.descInput.value = data.desc ?? "";
+      els.msgInput.value = data.msg ?? DEFAULT_MSG;
+      els.fromInput.value = data.from ?? DEFAULT_FROM;
+
+      const safeBg = sanitizeBgPath(data.bg ?? params.get("bg"));
+      if (safeBg) {
+        els.bgPathInput.value = safeBg.replace(/^\.\//, "");
+        setBackgroundImage(safeBg);
+      } else {
+        els.bgPathInput.value = "";
+        setBackgroundImage("");
+      }
+    }
+
+    // URL 파라미터 및 ?c= JSON 로드
+    async function loadFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const cardKey = sanitizeCardKey(params.get("c"));
+      const isView = params.get("view") === "1";
+
+      els.cardKeyInput.value = cardKey;
+      applyViewMode(isView); // JSON 로딩 전에도 수신자 모드 우선 적용
+
+      if (cardKey) {
+        try {
+          const res = await fetch(`./cards/${cardKey}.json`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            applyCardValues(data, params);
+            renderCard();
+            return;
+          }
+          showToast(`cards/${cardKey}.json을 찾지 못해 기본 링크로 표시합니다.`);
+        } catch (err) {
+          console.error("JSON load error:", err);
+          showToast("JSON 불러오기 실패로 기본 링크로 표시합니다.");
+        }
+      }
+
+      applyCardValues(
+        {
+          today: params.get("today") ?? getFormattedToday(),
+          to: params.get("to") ?? "",
+          desc: params.get("desc") ?? "",
+          msg: params.get("msg") ?? DEFAULT_MSG,
+          from: params.get("from") ?? DEFAULT_FROM,
+          bg: params.get("bg") ?? ""
+        },
+        params
+      );
+      renderCard();
+    }
+
+    // 이벤트 연결
+    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
+      el.addEventListener("input", renderCard);
+    });
+
+    els.previewCoverBtn.addEventListener("click", () => {
+      els.coverOverlay.classList.remove("opened");
+    });
+
+    els.openCardBtn.addEventListener("click", () => {
+      els.coverOverlay.classList.add("opened");
+      replayReveal();
+    });
+
+    els.reopenBtn.addEventListener("click", () => {
+      els.coverOverlay.classList.remove("opened");
+    });
+
+    els.editModeBtn.addEventListener("click", () => {
+      const isViewMode = document.body.classList.toggle("view-mode");
+      if (isViewMode) {
+        els.coverOverlay.classList.remove("opened");
+        els.editModeBtn.textContent = "나도 카드 만들기";
+      } else {
+        els.editModeBtn.textContent = "받는 사람 화면 보기";
+      }
+    });
+
+    els.copyBtn.addEventListener("click", copyLink);
+
+    els.resetBtn.addEventListener("click", () => {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      els.bgFileInput.value = "";
+      els.bgPathInput.value = "";
+      els.cardKeyInput.value = "";
+      setBackgroundImage("");
+      els.todayInput.value = getFormattedToday();
+      els.toInput.value = "";
+      els.descInput.value = "";
+      els.msgInput.value = DEFAULT_MSG;
+      els.fromInput.value = DEFAULT_FROM;
+      renderCard();
+      replayReveal();
+      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
+    });
+
+    // 부드러운 입자 캔버스 애니메이션
+    const ctx = els.particleCanvas.getContext("2d");
+    let particles = [];
+    let rafId = null;
+
+    function initParticles() {
+      const rect = els.cardEl.getBoundingClientRect();
+      els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
+      els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
+      particles = Array.from({ length: 24 }, () => ({
+        x: Math.random() * els.particleCanvas.width,
+        y: Math.random() * els.particleCanvas.height,
+        r: 1.8 + Math.random() * 3.2,
+        vy: 0.45 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.5,
+        alpha: 0.3 + Math.random() * 0.5
+      }));
+      if (!rafId) loopParticles();
+    }
+
+    function loopParticles() {
+      const w = els.particleCanvas.width;
+      const h = els.particleCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#fff1f2";
+      for (const p of particles) {
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.y += p.vy;
+        p.x += p.vx;
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(loopParticles);
+    }
+
+    window.addEventListener("load", async () => {
+      await loadFromQuery();
+      renderCard();
+      initParticles();
+    });
+    window.addEventListener("resize", initParticles);
+  </script>
+</body>
+</html>
