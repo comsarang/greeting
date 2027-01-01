@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>공유 카드 만들기 - 매일 안부(인사) 메이커</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -18,419 +19,616 @@
       --accent: #7a3b0f;
       --border: #dfd6c7;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 24px 16px 48px;
-      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
-      background: var(--bg);
+      font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background-color: var(--bg);
       color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
       overflow-x: hidden;
     }
+
     .font-serif-kr { font-family: "Noto Serif KR", Georgia, serif; }
-    header { width: 100%; max-width: 1152px; text-align: center; margin-bottom: 28px; }
-    header h1 { margin: 0; font-size: 30px; font-weight: 700; }
-    header p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 
     #mainGrid {
       width: 100%;
       max-width: 1152px;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 2rem;
       align-items: start;
       justify-items: center;
     }
     @media (min-width: 1024px) {
-      #mainGrid { grid-template-columns: 360px 1fr 1fr; }
-    }
-
-    #editorPanel {
-      width: 100%;
-      max-width: 360px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 22px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.07);
-    }
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-    .field input, .field textarea {
-      width: 100%;
-      border: 1px solid #d4c9b8;
-      background: #faf7f2;
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-    .field textarea { resize: vertical; }
-    .hint { font-size: 11px; color: #85796c; margin-top: 4px; }
-
-    .btn {
-      width: 100%;
-      border: 0;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-bottom: 8px;
-    }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-dark { background: #1f1d1b; color: #fff; }
-    .btn-light { background: #f0ebe2; color: #332c26; border: 1px solid #d4c9b8; }
-
-    .preview-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #f5f0e8;
-      border: 1px solid var(--border);
-      font-size: 11px;
-      word-break: break-all;
-      font-family: monospace;
+      #mainGrid {
+        grid-template-columns: 360px minmax(0, 1fr) minmax(0, 1fr);
+      }
     }
 
     .frame-9-16 {
       aspect-ratio: 9 / 16;
       width: 100%;
       max-width: 340px;
-      position: relative;
-      border-radius: 26px;
-      overflow: hidden;
-      box-shadow: 0 18px 42px rgba(0,0,0,0.18);
+    }
+
+    .default-card-bg {
       background:
-        radial-gradient(circle at 30% 25%, rgba(255,238,224,0.45), transparent 50%),
+        radial-gradient(circle at 30% 25%, rgba(255, 238, 224, 0.45), transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(196, 164, 152, 0.35), transparent 45%),
         linear-gradient(180deg, #6d5c5f 0%, #a98e89 48%, #473c3c 100%);
     }
-    .frame-9-16 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-    .hidden { display: none !important; }
+
+    .cover-overlay {
+      background: rgba(255, 244, 240, 0.56);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      transition: opacity 0.6s ease, transform 0.7s ease, visibility 0.6s ease;
+    }
+
+    .cover-overlay.opened {
+      opacity: 0;
+      transform: scale(1.05);
+      visibility: hidden;
+      pointer-events: none;
+    }
 
     .card-scrim {
-      position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(180deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.14) 45%, rgba(0,0,0,0.6) 100%);
-    }
-    #cardContent {
-      position: relative; z-index: 10; width: 100%; height: 100%;
-      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-      text-align: center; padding: 36px 22px; color: #fff;
-    }
-    #toBadge {
-      display: inline-block; background: rgba(255,255,255,0.95); color: #24201f;
-      border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 700; margin-bottom: 14px;
-    }
-    #todayDisplay { font-size: 23px; font-weight: 700; line-height: 1.4; white-space: pre-line; margin: 0; }
-    #descDisplay { font-size: 13px; line-height: 1.65; white-space: pre-line; margin: 0; }
-    .msg-box {
-      width: 100%; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 16px; padding: 14px;
-    }
-    #msgDisplay { font-size: 17px; line-height: 1.55; white-space: pre-line; margin: 0; }
-    #fromDisplay { font-size: 13px; margin: 12px 0 0; }
-
-    #coverOverlay {
-      position: absolute; inset: 0; z-index: 20;
-      background: rgba(255,244,240,0.72); backdrop-filter: blur(18px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center; transition: opacity 0.4s ease, visibility 0.4s ease;
-    }
-    #coverOverlay.opened { opacity: 0; visibility: hidden; pointer-events: none; }
-    .cover-btn {
-      border: 0; border-radius: 999px; background: #24201f; color: #fff;
-      padding: 13px 30px; font-size: 15px; font-weight: 700; cursor: pointer;
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(255, 244, 214, 0.24), transparent 55%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0.58) 100%);
+      pointer-events: none;
+      z-index: 1;
     }
 
-    .col-actions { width: 100%; max-width: 340px; margin-top: 14px; display: flex; gap: 10px; }
-    .col-actions button { flex: 1; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .bg-empty {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; color: #fff; text-align: center; padding: 20px;
+    @keyframes fadeUpSlow {
+      0% { opacity: 0; transform: translateY(16px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
+    .reveal-1 { animation: fadeUpSlow 0.7s ease forwards; }
+    .reveal-2 { opacity: 0; animation: fadeUpSlow 0.7s ease 0.15s forwards; }
+    .reveal-3 { opacity: 0; animation: fadeUpSlow 0.7s ease 0.3s forwards; }
+    .reveal-4 { opacity: 0; animation: fadeUpSlow 0.7s ease 0.45s forwards; }
 
     html.pre-view-mode #editorPanel,
     html.pre-view-mode #bgColumn,
-    html.pre-view-mode header,
+    html.pre-view-mode #appHeader,
     body.view-mode #editorPanel,
     body.view-mode #bgColumn,
-    body.view-mode header { display: none !important; }
+    body.view-mode #appHeader {
+      display: none !important;
+    }
     html.pre-view-mode #mainGrid,
-    body.view-mode #mainGrid { display: flex; justify-content: center; }
-
-    #toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: #1f1d1b; color: #fff; padding: 10px 18px; border-radius: 999px;
-      font-size: 13px; z-index: 999; display: none;
+    body.view-mode #mainGrid {
+      display: flex;
+      justify-content: center;
     }
   </style>
   <script>
-    if (new URLSearchParams(window.location.search).get("view") === "1") {
-      document.documentElement.classList.add("pre-view-mode");
-    }
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "1") {
+        document.documentElement.classList.add("pre-view-mode");
+      }
+    })();
   </script>
 </head>
-<body>
-  <header>
-    <h1 class="font-serif-kr">공유 카드 만들기</h1>
-    <p>나만의 카드를 만들어 보세요.</p>
+<body class="min-h-screen flex flex-col items-center py-6 px-4 sm:py-10">
+  <header id="appHeader" class="w-full max-w-6xl text-center mb-6 sm:mb-8">
+    <h1 class="font-serif-kr text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+      공유 카드 만들기
+    </h1>
+    <p class="text-sm text-stone-600 mt-1.5">나만의 카드를 만들어 보세요.</p>
   </header>
 
-  <main id="mainGrid">
-    <section id="editorPanel">
-      <div class="field"><label for="todayInput">오늘은</label><input id="todayInput" type="text" /><div class="hint">쉼표(,)는 줄바꿈으로 표시됩니다.</div></div>
-      <div class="field"><label for="toInput">받는 사람</label><input id="toInput" type="text" placeholder="예: 소중한 분들께" /></div>
-      <div class="field"><label for="descInput">설명문</label><textarea id="descInput" rows="4"></textarea></div>
-      <div class="field"><label for="msgInput">인사말</label><textarea id="msgInput" rows="3"></textarea></div>
-      <div class="field"><label for="fromInput">보낸 사람</label><input id="fromInput" type="text" /></div>
-      <div class="field"><label for="bgPathInput">공유용 배경 파일명 (?bg=)</label><input id="bgPathInput" type="text" placeholder="assets/20270101.jpg" /></div>
-      <div class="field"><label for="cardKeyInput">JSON 카드 키 (?c=)</label><input id="cardKeyInput" type="text" placeholder="2027-01-01-im" /></div>
+  <main id="mainGrid" class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[360px_1fr_1fr] gap-8 items-start justify-items-center">
+    <section id="editorPanel" class="w-full max-w-md bg-white rounded-3xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] border border-stone-200/80 p-6">
+      <div class="flex items-center gap-2 mb-5">
+        <span class="text-lg">✍️</span>
+        <h2 class="text-base sm:text-lg font-bold text-stone-800">카드 내용 꾸미기</h2>
+      </div>
 
-      <button id="previewCoverBtn" type="button" class="btn btn-accent">카드 열어보기 (미리보기)</button>
-      <button id="copyBtn" type="button" class="btn btn-dark">내 카드 링크 복사하기</button>
-      <button id="resetBtn" type="button" class="btn btn-light">기본값 복원</button>
+      <div class="mb-4">
+        <label for="todayInput" class="block text-sm font-bold text-stone-700 mb-1.5">오늘은</label>
+        <input id="todayInput" type="text" maxlength="80" placeholder="예: 2027년 01월 01일, 새해 인사"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40" />
+        <p class="text-[11px] text-stone-400 mt-1">※ 쉼표(,)는 줄바꿈으로 적용됩니다.</p>
+      </div>
 
-      <div class="preview-box" id="statusText"></div>
+      <div class="mb-4">
+        <label for="toInput" class="block text-sm font-bold text-stone-700 mb-1.5">받는 사람 <span class="text-xs font-normal text-stone-400">(선택)</span></label>
+        <input id="toInput" type="text" maxlength="30" placeholder="예: 소중한 분들께"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40" />
+      </div>
+
+      <div class="mb-4">
+        <label for="descInput" class="block text-sm font-bold text-stone-700 mb-1.5">설명문 <span class="text-xs font-normal text-stone-400">(선택)</span></label>
+        <textarea id="descInput" rows="4" maxlength="500" placeholder="덧붙이고 싶은 글이나 설명을 입력하세요."
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"></textarea>
+      </div>
+
+      <div class="mb-4">
+        <label for="msgInput" class="block text-sm font-bold text-stone-700 mb-1.5">인사말</label>
+        <textarea id="msgInput" rows="3" maxlength="200" placeholder="따뜻한 안부 문구를 입력하세요."
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"></textarea>
+      </div>
+
+      <div class="mb-4">
+        <label for="fromInput" class="block text-sm font-bold text-stone-700 mb-1.5">보낸 사람</label>
+        <input id="fromInput" type="text" maxlength="30" placeholder="예: 박영철(8072)"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40" />
+      </div>
+
+      <div class="mb-4">
+        <label for="bgPathInput" class="block text-sm font-bold text-stone-700 mb-1.5">공유용 배경 파일명 <span class="text-xs font-normal text-stone-400">(선택 · ?bg=)</span></label>
+        <input id="bgPathInput" type="text" maxlength="120" placeholder="예: assets/20270101.jpg"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40" />
+      </div>
+
+      <div class="mb-5">
+        <label for="cardKeyInput" class="block text-sm font-bold text-stone-700 mb-1.5">JSON 카드 키 <span class="text-xs font-normal text-stone-400">(선택 · ?c=)</span></label>
+        <input id="cardKeyInput" type="text" maxlength="80" placeholder="예: 2027-01-01-im"
+          class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40" />
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="previewCoverBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#7a3b0f] text-white text-sm font-bold shadow-md hover:bg-[#5f2d0b] transition">💌 카드 열어보기 (미리보기)</button>
+        <button id="copyBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#1f1d1b] text-white text-sm font-bold shadow-md hover:bg-[#35312e] transition">🔗 내 카드 링크 복사하기</button>
+        <button id="resetBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-200/70 transition">기본값 복원</button>
+      </div>
+
+      <div class="mt-4 p-3 rounded-xl bg-stone-100 border border-stone-200">
+        <p class="text-[11px] font-semibold text-stone-500 mb-1">공유 링크 미리보기</p>
+        <p id="statusText" class="text-[11px] text-stone-600 break-all font-mono leading-relaxed"></p>
+      </div>
     </section>
 
-    <section id="bgColumn" style="width:100%;display:flex;flex-direction:column;align-items:center;">
-      <div class="frame-9-16">
-        <img id="bgPreviewImg" class="hidden" alt="바탕배경 미리보기" />
-        <div id="bgEmptyHint" class="bg-empty">
-          <div style="font-size:36px;margin-bottom:8px;">🌸</div>
-          <div>기본 감성 배경 적용 중</div>
+    <section id="bgColumn" class="w-full flex flex-col items-center">
+      <div class="frame-9-16 relative rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] border-[6px] border-[#b0a49e]/70 default-card-bg">
+        <img id="bgPreviewImg" src="" alt="바탕배경 미리보기" class="w-full h-full object-cover hidden" />
+        <div id="bgEmptyHint" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90">
+          <span class="text-4xl mb-3">🌸</span>
+          <p class="font-serif-kr text-base font-medium drop-shadow">기본 감성 배경 적용 중</p>
+          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">아래 버튼을 눌러 내 PC/스마트폰의<br />사진이나 GIF를 선택할 수 있습니다.</p>
         </div>
       </div>
+
       <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
-      <div class="col-actions">
-        <label for="bgFileInput" style="flex:1;text-align:center;background:#fff;border:1px solid #d4c9b8;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;">바탕배경 이미지 선택</label>
-        <button id="bgResetBtn" type="button" class="hidden" style="background:#f0ebe2;border:1px solid #d4c9b8;">기본 배경</button>
+
+      <div class="mt-4 flex flex-col items-center gap-2 w-full max-w-[340px]">
+        <label for="bgFileInput" class="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-stone-300 shadow-sm text-sm font-semibold text-stone-700 hover:bg-stone-50 transition text-center">
+          바탕배경에 사용할 이미지
+        </label>
+        <button id="bgResetBtn" type="button" class="text-xs text-stone-500 underline hover:text-stone-800 hidden">기본 배경으로 되돌리기</button>
       </div>
     </section>
 
-    <section style="width:100%;display:flex;flex-direction:column;align-items:center;">
-      <article class="frame-9-16">
-        <img id="cardBgImg" class="hidden" alt="카드 배경" />
+    <section class="w-full flex flex-col items-center">
+      <article id="cardEl" class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none">
+        <img id="cardBgImg" src="" alt="카드 배경 이미지" class="absolute inset-0 w-full h-full object-cover hidden z-0" />
+        <canvas id="particleCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
         <div class="card-scrim"></div>
-        <div id="cardContent">
-          <div style="width:100%;">
-            <span id="toBadge">소중한 분께</span>
-            <p id="todayDisplay" class="font-serif-kr"></p>
+
+        <div id="cardContent" class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white">
+          <div class="w-full shrink-0 flex flex-col items-center pt-1">
+            <span id="toBadge" class="reveal-1 inline-block rounded-full bg-white/95 px-4 py-1.5 text-sm font-medium text-[#24201f] shadow-md mb-5">소중한 분께</span>
+            <p id="todayDisplay" class="reveal-2 font-serif-kr text-2xl sm:text-[26px] leading-[1.45] font-semibold text-white tracking-tight whitespace-pre-line break-keep drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"></p>
           </div>
-          <div style="width:100%;padding:12px 0;">
-            <p id="descDisplay" class="font-serif-kr hidden"></p>
+          <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
+            <p id="descDisplay" class="hidden font-serif-kr text-[12px] sm:text-[12.5px] leading-[1.68] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"></p>
           </div>
-          <div style="width:100%;">
-            <div class="msg-box"><p id="msgDisplay" class="font-serif-kr"></p></div>
-            <p id="fromDisplay"></p>
+          <div class="w-full shrink-0 pb-1">
+            <div class="reveal-3 bg-black/22 backdrop-blur-[4px] rounded-2xl px-4 py-3.5 border border-white/20 shadow-sm">
+              <p id="msgDisplay" class="font-serif-kr text-[18px] leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"></p>
+            </div>
+            <p id="fromDisplay" class="reveal-4 text-sm font-medium text-white/95 mt-3.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"></p>
           </div>
         </div>
-        <div id="coverOverlay">
-          <div style="width:68px;height:68px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:12px;">🌸</div>
-          <div id="coverToLine" style="font-size:13px;color:#6c6258;margin-bottom:4px;">소중한 분께</div>
-          <div class="font-serif-kr" style="font-size:24px;font-weight:700;margin-bottom:6px;">안부(인사)카드</div>
-          <div id="coverSenderLine" style="font-size:13px;color:#6c6258;margin-bottom:22px;">보낸 사람: 박영철(8072)</div>
-          <button id="openCardBtn" type="button" class="cover-btn">카드 열어보기</button>
+
+        <div id="coverOverlay" class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center">
+          <div class="w-20 h-20 rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)] flex items-center justify-center mb-5">
+            <span class="text-3xl leading-none">🌸</span>
+          </div>
+          <p id="coverToLine" class="text-sm font-medium text-[#6e6460] mb-1.5">소중한 분께</p>
+          <h3 class="font-serif-kr text-[26px] font-bold text-[#24201f] tracking-tight leading-snug mb-2">안부(인사)카드</h3>
+          <p id="coverSenderLine" class="text-sm text-[#6e6460] mb-8">보낸 사람: 박영철(8072)</p>
+          <button id="openCardBtn" type="button" class="px-9 py-3.5 rounded-full bg-[#24201f] text-white text-[15px] font-bold tracking-wide shadow-[0_8px_20px_rgba(36,32,31,0.28)] hover:bg-[#3a3432] transition">
+            카드 열어보기
+          </button>
         </div>
       </article>
-      <div class="col-actions">
-        <button id="reopenBtn" type="button" style="background:#fff;border:1px solid #d4c9b8;">처음으로</button>
-        <button id="editModeBtn" type="button" style="background:#1f1d1b;color:#fff;border:0;">받는 사람 화면 보기</button>
+
+      <div class="w-full max-w-[340px] mt-4 flex gap-2.5">
+        <button id="reopenBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-white border border-stone-300 text-stone-700 text-sm font-medium shadow-sm hover:bg-stone-50 transition">처음으로 (다시 열기)</button>
+        <button id="editModeBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1f1d1b] text-white text-sm font-medium shadow-sm hover:bg-[#35312e] transition">받는 사람 화면 보기</button>
       </div>
     </section>
   </main>
 
-  <div id="toast"></div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-stone-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300"></div>
 
   <script>
+    function getFormattedToday() {
+      const now = new Date();
+      return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+    }
+
+    function normalizeNewlines(value) {
+      if (typeof value !== "string") return "";
+      return value.replace(/\\n|₩n|\r\n/g, "\n");
+    }
+
     const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
     const DEFAULT_FROM = "박영철(8072)";
-    const $ = (id) => document.getElementById(id);
 
-    function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
-    }
-    function norm(v) {
-      return typeof v === "string" ? v.replace(/\\n|₩n|\r\n|\r/g, "\n") : "";
-    }
-    function safeBg(raw) {
+    const els = {
+      todayInput: document.getElementById("todayInput"),
+      toInput: document.getElementById("toInput"),
+      descInput: document.getElementById("descInput"),
+      msgInput: document.getElementById("msgInput"),
+      fromInput: document.getElementById("fromInput"),
+      bgPathInput: document.getElementById("bgPathInput"),
+      cardKeyInput: document.getElementById("cardKeyInput"),
+      previewCoverBtn: document.getElementById("previewCoverBtn"),
+      copyBtn: document.getElementById("copyBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      statusText: document.getElementById("statusText"),
+      bgFileInput: document.getElementById("bgFileInput"),
+      bgPreviewImg: document.getElementById("bgPreviewImg"),
+      bgEmptyHint: document.getElementById("bgEmptyHint"),
+      bgResetBtn: document.getElementById("bgResetBtn"),
+      cardEl: document.getElementById("cardEl"),
+      cardBgImg: document.getElementById("cardBgImg"),
+      cardContent: document.getElementById("cardContent"),
+      particleCanvas: document.getElementById("particleCanvas"),
+      toBadge: document.getElementById("toBadge"),
+      todayDisplay: document.getElementById("todayDisplay"),
+      descDisplay: document.getElementById("descDisplay"),
+      msgDisplay: document.getElementById("msgDisplay"),
+      fromDisplay: document.getElementById("fromDisplay"),
+      coverOverlay: document.getElementById("coverOverlay"),
+      coverToLine: document.getElementById("coverToLine"),
+      coverSenderLine: document.getElementById("coverSenderLine"),
+      openCardBtn: document.getElementById("openCardBtn"),
+      reopenBtn: document.getElementById("reopenBtn"),
+      editModeBtn: document.getElementById("editModeBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    function sanitizeBgPath(raw) {
       if (!raw) return "";
-      const s = String(raw).trim().replace(/^\/+/, "");
-      if (!s || s.includes("..") || /^(https?:|data:|blob:|javascript:)/i.test(s)) return "";
-      return s.startsWith("./") ? s : `./${s}`;
-    }
-    function safeKey(raw) {
-      const s = String(raw || "").trim();
-      return /^[a-zA-Z0-9_-]{1,80}$/.test(s) ? s : "";
-    }
-    function toast(msg) {
-      const el = $("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+      const trimmed = String(raw).trim();
+      if (/^(https?:|data:|blob:|javascript:)/i.test(trimmed)) return "";
+      const cleaned = trimmed.replace(/^\/+/, "");
+      if (!cleaned || cleaned.includes("..")) return "";
+      return cleaned.startsWith("./") ? cleaned : `./${cleaned}`;
     }
 
-    let objUrl = null;
-    function setBg(src) {
-      if (src) {
-        $("bgPreviewImg").src = src; $("bgPreviewImg").classList.remove("hidden"); $("bgEmptyHint").classList.add("hidden"); $("bgResetBtn").classList.remove("hidden");
-        $("cardBgImg").src = src; $("cardBgImg").classList.remove("hidden");
+    function sanitizeCardKey(raw) {
+      if (!raw) return "";
+      const key = String(raw).trim();
+      return /^[a-zA-Z0-9_-]{1,80}$/.test(key) ? key : "";
+    }
+
+    function parseTodayText(raw) {
+      return normalizeNewlines(raw)
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+        .join("\n");
+    }
+
+    function buildShareUrl() {
+      const url = new URL(window.location.href);
+      url.search = "";
+      const cardKey = sanitizeCardKey(els.cardKeyInput.value);
+      if (cardKey) {
+        url.searchParams.set("c", cardKey);
+        url.searchParams.set("view", "1");
+        return url.toString();
+      }
+      if (els.todayInput.value.trim()) url.searchParams.set("today", els.todayInput.value.trim());
+      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
+      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
+      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
+      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
+      const safeBg = sanitizeBgPath(els.bgPathInput.value);
+      if (safeBg) url.searchParams.set("bg", safeBg.replace(/^\.\//, ""));
+      url.searchParams.set("view", "1");
+      return url.toString();
+    }
+
+    function renderCard() {
+      const todayRaw = els.todayInput.value.trim() || getFormattedToday();
+      const toRaw = els.toInput.value.trim();
+      const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
+      const descText = normalizeNewlines(els.descInput.value).trim();
+      const msgText = normalizeNewlines(els.msgInput.value).trim() || DEFAULT_MSG;
+      const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
+
+      els.toBadge.textContent = recipientLabel;
+      els.todayDisplay.textContent = parseTodayText(todayRaw);
+      if (descText) {
+        els.descDisplay.textContent = descText;
+        els.descDisplay.classList.remove("hidden");
       } else {
-        $("bgPreviewImg").src = ""; $("bgPreviewImg").classList.add("hidden"); $("bgEmptyHint").classList.remove("hidden"); $("bgResetBtn").classList.add("hidden");
-        $("cardBgImg").src = ""; $("cardBgImg").classList.add("hidden");
+        els.descDisplay.textContent = "";
+        els.descDisplay.classList.add("hidden");
+      }
+      els.msgDisplay.textContent = msgText;
+      els.fromDisplay.textContent = `${fromText} 드림`;
+      els.coverToLine.textContent = recipientLabel;
+      els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
+      els.statusText.textContent = buildShareUrl();
+    }
+
+    function replayReveal() {
+      const items = els.cardContent.querySelectorAll(".reveal-1, .reveal-2, .reveal-3, .reveal-4");
+      items.forEach((item) => {
+        item.style.animation = "none";
+        void item.offsetWidth;
+        item.style.animation = "";
+      });
+    }
+
+    let currentObjectUrl = null;
+    function setBackgroundImage(src) {
+      if (src) {
+        els.bgPreviewImg.src = src;
+        els.bgPreviewImg.classList.remove("hidden");
+        els.bgEmptyHint.classList.add("hidden");
+        els.bgResetBtn.classList.remove("hidden");
+        els.cardBgImg.src = src;
+        els.cardBgImg.classList.remove("hidden");
+      } else {
+        els.bgPreviewImg.src = "";
+        els.bgPreviewImg.classList.add("hidden");
+        els.bgEmptyHint.classList.remove("hidden");
+        els.bgResetBtn.classList.add("hidden");
+        els.cardBgImg.src = "";
+        els.cardBgImg.classList.add("hidden");
       }
     }
 
-    function buildUrl() {
-      const u = new URL(window.location.href);
-      u.search = "";
-      const key = safeKey($("cardKeyInput").value);
-      if (key) {
-        u.searchParams.set("c", key);
-        u.searchParams.set("view", "1");
-        return u.toString();
+    els.cardBgImg.addEventListener("error", () => {
+      if (currentObjectUrl) return;
+      setBackgroundImage("");
+    });
+
+    els.bgPathInput.addEventListener("input", () => {
+      const safeBg = sanitizeBgPath(els.bgPathInput.value);
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
       }
-      if ($("todayInput").value.trim()) u.searchParams.set("today", norm($("todayInput").value).trim());
-      if ($("toInput").value.trim()) u.searchParams.set("to", norm($("toInput").value).trim());
-      if ($("descInput").value.trim()) u.searchParams.set("desc", norm($("descInput").value).trim());
-      if ($("msgInput").value.trim()) u.searchParams.set("msg", norm($("msgInput").value).trim());
-      if ($("fromInput").value.trim()) u.searchParams.set("from", norm($("fromInput").value).trim());
-      const bg = safeBg($("bgPathInput").value);
-      if (bg) u.searchParams.set("bg", bg.replace(/^\.\//, ""));
-      u.searchParams.set("view", "1");
-      return u.toString();
+      if (safeBg) setBackgroundImage(safeBg);
+      else if (!els.bgPathInput.value.trim()) setBackgroundImage("");
+      renderCard();
+    });
+
+    els.cardKeyInput.addEventListener("input", renderCard);
+
+    els.bgFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = URL.createObjectURL(file);
+      els.bgPathInput.value = `assets/${file.name}`;
+      setBackgroundImage(currentObjectUrl);
+      renderCard();
+      showToast("미리보기 적용 완료! 저장소 경로(?bg=)를 확인하세요.");
+      e.target.value = "";
+    });
+
+    els.bgResetBtn.addEventListener("click", () => {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      els.bgFileInput.value = "";
+      els.bgPathInput.value = "";
+      setBackgroundImage("");
+      renderCard();
+      showToast("기본 배경으로 복원되었습니다.");
+    });
+
+    let toastTimer = null;
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.remove("opacity-0", "translate-y-4");
+      els.toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add("opacity-0", "translate-y-4");
+        els.toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
     }
 
-    function render() {
-      const todayRaw = $("todayInput").value.trim() || todayStr();
-      const todayLines = norm(todayRaw).split(",").map((x) => x.trim()).filter(Boolean).join("\n");
-      const toRaw = $("toInput").value.trim();
-      const toLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
-      const desc = norm($("descInput").value).trim();
-      const msg = norm($("msgInput").value).trim() || DEFAULT_MSG;
-      const from = norm($("fromInput").value).trim() || DEFAULT_FROM;
-
-      $("toBadge").textContent = toLabel;
-      $("todayDisplay").textContent = todayLines;
-      if (desc) { $("descDisplay").textContent = desc; $("descDisplay").classList.remove("hidden"); }
-      else { $("descDisplay").textContent = ""; $("descDisplay").classList.add("hidden"); }
-      $("msgDisplay").textContent = msg;
-      $("fromDisplay").textContent = `${from} 드림`;
-      $("coverToLine").textContent = toLabel;
-      $("coverSenderLine").textContent = `보낸 사람: ${from}`;
-      $("statusText").textContent = buildUrl();
+    async function copyLink() {
+      const link = buildShareUrl();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(link);
+          showToast("내 카드 링크가 복사되었습니다!");
+          return;
+        }
+      } catch (_) {}
+      const temp = document.createElement("textarea");
+      temp.value = link;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast("내 카드 링크가 복사되었습니다!");
+      } catch (e) {
+        showToast("복사에 실패했습니다. 아래 주소를 직접 복사해 주세요.");
+      } finally {
+        document.body.removeChild(temp);
+      }
     }
 
-    function setViewMode(isView) {
+    function applyViewMode(isView) {
       document.documentElement.classList.remove("pre-view-mode");
-      document.body.classList.toggle("view-mode", isView);
-      $("editModeBtn").textContent = isView ? "나도 카드 만들기" : "받는 사람 화면 보기";
+      if (isView) {
+        document.body.classList.add("view-mode");
+        els.editModeBtn.textContent = "나도 카드 만들기";
+      } else {
+        document.body.classList.remove("view-mode");
+        els.editModeBtn.textContent = "받는 사람 화면 보기";
+      }
     }
 
-    function applyData(d, params) {
-      $("todayInput").value = norm(d.today ?? todayStr());
-      $("toInput").value = norm(d.to ?? "");
-      $("descInput").value = norm(d.desc ?? "");
-      $("msgInput").value = norm(d.msg ?? DEFAULT_MSG);
-      $("fromInput").value = norm(d.from ?? DEFAULT_FROM);
-      const bg = safeBg(d.bg ?? params.get("bg"));
-      $("bgPathInput").value = bg ? bg.replace(/^\.\//, "") : "";
-      setBg(bg);
+    function applyCardValues(data, params) {
+      els.todayInput.value = normalizeNewlines(data.today ?? getFormattedToday());
+      els.toInput.value = normalizeNewlines(data.to ?? "");
+      els.descInput.value = normalizeNewlines(data.desc ?? "");
+      els.msgInput.value = normalizeNewlines(data.msg ?? DEFAULT_MSG);
+      els.fromInput.value = normalizeNewlines(data.from ?? DEFAULT_FROM);
+      const safeBg = sanitizeBgPath(data.bg ?? params.get("bg"));
+      if (safeBg) {
+        els.bgPathInput.value = safeBg.replace(/^\.\//, "");
+        setBackgroundImage(safeBg);
+      } else {
+        els.bgPathInput.value = "";
+        setBackgroundImage("");
+      }
     }
 
-    async function init() {
+    async function loadFromQuery() {
       const params = new URLSearchParams(window.location.search);
-      const key = safeKey(params.get("c"));
+      const cardKey = sanitizeCardKey(params.get("c"));
       const isView = params.get("view") === "1";
-      $("cardKeyInput").value = key;
-      setViewMode(isView);
 
-      if (key) {
+      els.cardKeyInput.value = cardKey;
+      applyViewMode(isView);
+
+      if (cardKey) {
         try {
-          const res = await fetch(`./cards/${key}.json`, { cache: "no-store" });
+          const res = await fetch(`./cards/${cardKey}.json`, { cache: "no-store" });
           if (res.ok) {
-            const txt = (await res.text()).replace(/₩n/g, "\\n");
-            applyData(JSON.parse(txt), params);
-            render();
+            const rawText = await res.text();
+            const cleanText = rawText.replace(/₩n/g, "\\n");
+            const data = JSON.parse(cleanText);
+            applyCardValues(data, params);
+            renderCard();
             return;
           }
-          toast(`JSON 없음 (${res.status})`);
-        } catch (e) {
-          toast("JSON 파싱 오류");
+          showToast(`cards/${cardKey}.json을 찾지 못했습니다. (${res.status})`);
+        } catch (err) {
+          console.error("JSON load error:", err);
+          showToast("JSON 읽기/파싱 오류가 발생했습니다.");
         }
       }
-      applyData({
-        today: params.get("today") ?? todayStr(),
+
+      applyCardValues({
+        today: params.get("today") ?? getFormattedToday(),
         to: params.get("to") ?? "",
         desc: params.get("desc") ?? "",
         msg: params.get("msg") ?? DEFAULT_MSG,
         from: params.get("from") ?? DEFAULT_FROM,
         bg: params.get("bg") ?? ""
       }, params);
-      render();
+      renderCard();
     }
 
-    ["todayInput","toInput","descInput","msgInput","fromInput"].forEach((id) => $(id).addEventListener("input", render));
-    $("cardKeyInput").addEventListener("input", render);
-    $("bgPathInput").addEventListener("input", () => {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-      const bg = safeBg($("bgPathInput").value);
-      if (bg || !$("bgPathInput").value.trim()) setBg(bg);
-      render();
+    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
+      el.addEventListener("input", renderCard);
     });
-    $("bgFileInput").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      if (objUrl) URL.revokeObjectURL(objUrl);
-      objUrl = URL.createObjectURL(f);
-      $("bgPathInput").value = `assets/${f.name}`;
-      setBg(objUrl);
-      render();
-      e.target.value = "";
-    });
-    $("bgResetBtn").addEventListener("click", () => {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-      $("bgPathInput").value = ""; setBg(""); render();
-    });
-    $("previewCoverBtn").addEventListener("click", () => $("coverOverlay").classList.remove("opened"));
-    $("openCardBtn").addEventListener("click", () => $("coverOverlay").classList.add("opened"));
-    $("reopenBtn").addEventListener("click", () => $("coverOverlay").classList.remove("opened"));
-    $("editModeBtn").addEventListener("click", () => {
-      const nextView = !document.body.classList.contains("view-mode");
-      setViewMode(nextView);
-      $("coverOverlay").classList.remove("opened");
-      const u = new URL(window.location.href);
-      if (nextView) {
-        u.searchParams.set("view", "1");
-      } else {
-        ["c","view","today","to","desc","msg","from","bg"].forEach((k) => u.searchParams.delete(k));
-        $("cardKeyInput").value = "";
-        render();
-      }
-      window.history.replaceState({}, "", u.toString());
-    });
-    $("copyBtn").addEventListener("click", async () => {
-      const link = buildUrl();
-      try { await navigator.clipboard.writeText(link); toast("링크가 복사되었습니다."); }
-      catch (_) {
-        const t = document.createElement("textarea"); t.value = link; document.body.appendChild(t); t.select();
-        document.execCommand("copy"); document.body.removeChild(t); toast("링크가 복사되었습니다.");
-      }
-    });
-    $("resetBtn").addEventListener("click", () => {
-      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-      $("bgPathInput").value = ""; $("cardKeyInput").value = ""; setBg("");
-      applyData({}, new URLSearchParams()); render();
-      $("coverOverlay").classList.remove("opened");
-    });
-    $("cardBgImg").addEventListener("error", () => { if (!objUrl) setBg(""); });
 
-    window.addEventListener("load", init);
+    els.previewCoverBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
+    els.openCardBtn.addEventListener("click", () => {
+      els.coverOverlay.classList.add("opened");
+      replayReveal();
+    });
+    els.reopenBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
+
+    els.editModeBtn.addEventListener("click", () => {
+      const isViewMode = document.body.classList.toggle("view-mode");
+      els.coverOverlay.classList.remove("opened");
+      els.editModeBtn.textContent = isViewMode ? "나도 카드 만들기" : "받는 사람 화면 보기";
+      const url = new URL(window.location.href);
+      if (isViewMode) {
+        url.searchParams.set("view", "1");
+      } else {
+        url.searchParams.delete("c");
+        url.searchParams.delete("view");
+        els.cardKeyInput.value = "";
+        renderCard();
+      }
+      window.history.replaceState({}, "", url.toString());
+    });
+
+    els.copyBtn.addEventListener("click", copyLink);
+
+    els.resetBtn.addEventListener("click", () => {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      els.bgFileInput.value = "";
+      els.bgPathInput.value = "";
+      els.cardKeyInput.value = "";
+      setBackgroundImage("");
+      els.todayInput.value = getFormattedToday();
+      els.toInput.value = "";
+      els.descInput.value = "";
+      els.msgInput.value = DEFAULT_MSG;
+      els.fromInput.value = DEFAULT_FROM;
+      renderCard();
+      replayReveal();
+      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
+    });
+
+    const ctx = els.particleCanvas.getContext("2d");
+    let particles = [];
+    let rafId = null;
+
+    function initParticles() {
+      const rect = els.cardEl.getBoundingClientRect();
+      els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
+      els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
+      particles = Array.from({ length: 24 }, () => ({
+        x: Math.random() * els.particleCanvas.width,
+        y: Math.random() * els.particleCanvas.height,
+        r: 1.8 + Math.random() * 3.2,
+        vy: 0.45 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.5,
+        alpha: 0.3 + Math.random() * 0.5
+      }));
+      if (!rafId) loopParticles();
+    }
+
+    function loopParticles() {
+      const w = els.particleCanvas.width;
+      const h = els.particleCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#fff1f2";
+      for (const p of particles) {
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.y += p.vy;
+        p.x += p.vx;
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(loopParticles);
+    }
+
+    window.addEventListener("load", async () => {
+      await loadFromQuery();
+      renderCard();
+      initParticles();
+    });
+    window.addEventListener("resize", initParticles);
   </script>
 </body>
 </html>
