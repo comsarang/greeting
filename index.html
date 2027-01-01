@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>공유 카드 만들기 - 매일 안부(인사) 메이커</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Serif KR & Noto Sans KR -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -38,7 +36,6 @@
       font-family: "Noto Serif KR", Georgia, serif;
     }
 
-    /* Tailwind 로드 지연 시에도 3단 그리드 유지 */
     #mainGrid {
       width: 100%;
       max-width: 1152px;
@@ -54,14 +51,12 @@
       }
     }
 
-    /* 9:16 세로형 프레임 */
     .frame-9-16 {
       aspect-ratio: 9 / 16;
       width: 100%;
       max-width: 340px;
     }
 
-    /* 기본 서정적 배경 그라데이션 (이미지 미지정/오류 시 폴백) */
     .default-card-bg {
       background:
         radial-gradient(circle at 30% 25%, rgba(255, 238, 224, 0.45), transparent 50%),
@@ -69,7 +64,6 @@
         linear-gradient(180deg, #6d5c5f 0%, #a98e89 48%, #473c3c 100%);
     }
 
-    /* 카드 커버 오버레이 (반투명 블러) */
     .cover-overlay {
       background: rgba(255, 244, 240, 0.56);
       backdrop-filter: blur(22px);
@@ -86,7 +80,6 @@
       pointer-events: none;
     }
 
-    /* 가독성용 은은한 스크림 오버레이 */
     .card-scrim {
       position: absolute;
       inset: 0;
@@ -97,7 +90,6 @@
       z-index: 1;
     }
 
-    /* 카드 본문 등장 애니메이션 */
     @keyframes fadeUpSlow {
       0% { opacity: 0; transform: translateY(16px); }
       100% { opacity: 1; transform: translateY(0); }
@@ -107,19 +99,21 @@
     .reveal-3 { opacity: 0; animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards; }
     .reveal-4 { opacity: 0; animation: fadeUpSlow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards; }
 
-    /* 수신자 모드(편집 패널 및 중앙 배경 업로드 컬럼 숨김) */
+    html.pre-view-mode #editorPanel,
+    html.pre-view-mode #bgColumn,
+    html.pre-view-mode #appHeader,
     body.view-mode #editorPanel,
     body.view-mode #bgColumn,
     body.view-mode #appHeader {
       display: none !important;
     }
+    html.pre-view-mode #mainGrid,
     body.view-mode #mainGrid {
       display: flex;
       justify-content: center;
     }
   </style>
   <script>
-    // 첫 페인트 전에 view-mode를 즉시 적용해 편집 패널 깜빡임 방지
     (function () {
       const params = new URLSearchParams(window.location.search);
       if (params.get("view") === "1") {
@@ -129,8 +123,6 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col items-center py-6 px-4 sm:py-10">
-
-  <!-- 상단 헤더 -->
   <header id="appHeader" class="w-full max-w-6xl text-center mb-6 sm:mb-8">
     <h1 class="font-serif-kr text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
       공유 카드 만들기
@@ -140,12 +132,10 @@
     </p>
   </header>
 
-  <!-- 3단 반응형 메인 레이아웃 -->
   <main
     id="mainGrid"
     class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[360px_1fr_1fr] gap-8 items-start justify-items-center"
   >
-    <!-- 1열: 좌측 카드 내용 꾸미기 패널 -->
     <section
       id="editorPanel"
       class="w-full max-w-md bg-white rounded-3xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] border border-stone-200/80 p-6"
@@ -155,11 +145,8 @@
         <h2 class="text-base sm:text-lg font-bold text-stone-800">카드 내용 꾸미기</h2>
       </div>
 
-      <!-- 오늘은 -->
       <div class="mb-4">
-        <label for="todayInput" class="block text-sm font-bold text-stone-700 mb-1.5">
-          오늘은
-        </label>
+        <label for="todayInput" class="block text-sm font-bold text-stone-700 mb-1.5">오늘은</label>
         <input
           id="todayInput"
           type="text"
@@ -167,12 +154,9 @@
           placeholder="예: 2027년 01월 01일, 새해 인사"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
-        <p class="text-[11px] text-stone-400 mt-1">
-          ※ 쉼표(,)는 화면에 보이지 않고 줄바꿈으로 적용됩니다.
-        </p>
+        <p class="text-[11px] text-stone-400 mt-1">※ 쉼표(,)는 화면에 보이지 않고 줄바꿈으로 적용됩니다.</p>
       </div>
 
-      <!-- 받는 사람 -->
       <div class="mb-4">
         <label for="toInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           받는 사람 <span class="text-xs font-normal text-stone-400">(선택)</span>
@@ -186,7 +170,6 @@
         />
       </div>
 
-      <!-- 설명문 -->
       <div class="mb-4">
         <label for="descInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           설명문 <span class="text-xs font-normal text-stone-400">(선택 · 비워두면 배경만 표시)</span>
@@ -195,16 +178,13 @@
           id="descInput"
           rows="4"
           maxlength="500"
-          placeholder="덧붙이고 싶은 글이나 설명을 입력하세요. (비워두면 카드 중앙에 아무것도 표시되지 않습니다.)"
+          placeholder="덧붙이고 싶은 글이나 설명을 입력하세요."
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 resize-none leading-relaxed"
         ></textarea>
       </div>
 
-      <!-- 인사말 -->
       <div class="mb-4">
-        <label for="msgInput" class="block text-sm font-bold text-stone-700 mb-1.5">
-          인사말
-        </label>
+        <label for="msgInput" class="block text-sm font-bold text-stone-700 mb-1.5">인사말</label>
         <textarea
           id="msgInput"
           rows="3"
@@ -214,11 +194,8 @@
         ></textarea>
       </div>
 
-      <!-- 보낸 사람 -->
       <div class="mb-4">
-        <label for="fromInput" class="block text-sm font-bold text-stone-700 mb-1.5">
-          보낸 사람
-        </label>
+        <label for="fromInput" class="block text-sm font-bold text-stone-700 mb-1.5">보낸 사람</label>
         <input
           id="fromInput"
           type="text"
@@ -228,7 +205,6 @@
         />
       </div>
 
-      <!-- 저장소 배경 파일명 (?bg= 공유용) -->
       <div class="mb-4">
         <label for="bgPathInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           공유용 배경 파일명 <span class="text-xs font-normal text-stone-400">(선택 · ?bg=)</span>
@@ -240,12 +216,9 @@
           placeholder="예: ipchun.gif 또는 assets/new_year-bg.jpg"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
-        <p class="text-[11px] text-stone-400 mt-1">
-          ※ GitHub 저장소에 올린 이미지/GIF 경로를 적으면 링크(?bg=)에 함께 저장됩니다.
-        </p>
+        <p class="text-[11px] text-stone-400 mt-1">※ GitHub 저장소에 올린 이미지/GIF 경로를 적으면 링크(?bg=)에 함께 저장됩니다.</p>
       </div>
 
-      <!-- JSON 카드 키 (?c= 짧은 링크용) -->
       <div class="mb-5">
         <label for="cardKeyInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           JSON 카드 키 <span class="text-xs font-normal text-stone-400">(선택 · ?c=)</span>
@@ -257,36 +230,17 @@
           placeholder="예: 2027-01-01-im"
           class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3.5 py-2.5 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40"
         />
-        <p class="text-[11px] text-stone-400 mt-1">
-          ※ cards/키.json 파일이 있으면 ?c=키&amp;view=1 짧은 링크로 복사됩니다.
-        </p>
+        <p class="text-[11px] text-stone-400 mt-1">※ cards/키.json 파일이 있으면 ?c=키&amp;view=1 짧은 링크로 복사됩니다.</p>
       </div>
 
-      <!-- 버튼 영역 -->
       <div class="space-y-2.5">
-        <button
-          id="previewCoverBtn"
-          type="button"
-          class="w-full py-3 px-4 rounded-xl bg-[#7a3b0f] text-white text-sm font-bold shadow-md hover:bg-[#5f2d0b] active:scale-[0.98] transition flex items-center justify-center gap-2"
-        >
-          <span>💌</span>
-          <span>카드 열어보기 (미리보기)</span>
+        <button id="previewCoverBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#7a3b0f] text-white text-sm font-bold shadow-md hover:bg-[#5f2d0b] active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <span>💌</span><span>카드 열어보기 (미리보기)</span>
         </button>
-
-        <button
-          id="copyBtn"
-          type="button"
-          class="w-full py-3 px-4 rounded-xl bg-[#1f1d1b] text-white text-sm font-bold shadow-md hover:bg-[#35312e] active:scale-[0.98] transition flex items-center justify-center gap-2"
-        >
-          <span>🔗</span>
-          <span>내 카드 링크 복사하기</span>
+        <button id="copyBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-[#1f1d1b] text-white text-sm font-bold shadow-md hover:bg-[#35312e] active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <span>🔗</span><span>내 카드 링크 복사하기</span>
         </button>
-
-        <button
-          id="resetBtn"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-200/70 active:scale-[0.98] transition"
-        >
+        <button id="resetBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-stone-100 border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-200/70 active:scale-[0.98] transition">
           기본값 복원
         </button>
       </div>
@@ -297,167 +251,71 @@
       </div>
     </section>
 
-    <!-- 2열: 중앙 바탕배경에 사용할 이미지 미리보기 및 업로드 -->
     <section id="bgColumn" class="w-full flex flex-col items-center">
-      <div
-        class="frame-9-16 relative rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] border-[6px] border-[#b0a49e]/70 default-card-bg"
-      >
-        <img
-          id="bgPreviewImg"
-          src=""
-          alt="바탕배경 미리보기"
-          class="w-full h-full object-cover hidden"
-        />
-        <div
-          id="bgEmptyHint"
-          class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90"
-        >
+      <div class="frame-9-16 relative rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] border-[6px] border-[#b0a49e]/70 default-card-bg">
+        <img id="bgPreviewImg" src="" alt="바탕배경 미리보기" class="w-full h-full object-cover hidden" />
+        <div id="bgEmptyHint" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90">
           <span class="text-4xl mb-3">🌸</span>
-          <p class="font-serif-kr text-base font-medium drop-shadow">
-            기본 감성 배경 적용 중
-          </p>
-          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">
-            아래 버튼을 눌러 내 PC/스마트폰의<br />사진이나 GIF를 선택할 수 있습니다.
-          </p>
+          <p class="font-serif-kr text-base font-medium drop-shadow">기본 감성 배경 적용 중</p>
+          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">아래 버튼을 눌러 내 PC/스마트폰의<br />사진이나 GIF를 선택할 수 있습니다.</p>
         </div>
       </div>
 
-      <input
-        id="bgFileInput"
-        type="file"
-        accept="image/*"
-        class="hidden"
-      />
+      <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
 
       <div class="mt-4 flex flex-col items-center gap-2 w-full max-w-[340px]">
-        <label
-          for="bgFileInput"
-          class="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-stone-300 shadow-sm text-sm font-semibold text-stone-700 hover:bg-stone-50 active:scale-[0.98] transition text-center"
-        >
+        <label for="bgFileInput" class="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-white border border-stone-300 shadow-sm text-sm font-semibold text-stone-700 hover:bg-stone-50 active:scale-[0.98] transition text-center">
           바탕배경에 사용할 이미지
         </label>
-        <button
-          id="bgResetBtn"
-          type="button"
-          class="text-xs text-stone-500 underline hover:text-stone-800 hidden"
-        >
+        <button id="bgResetBtn" type="button" class="text-xs text-stone-500 underline hover:text-stone-800 hidden">
           기본 배경으로 되돌리기
         </button>
       </div>
     </section>
 
-    <!-- 3열: 우측 9:16 안부(인사)카드 실시간 미리보기 -->
     <section class="w-full flex flex-col items-center">
-      <article
-        id="cardEl"
-        class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none"
-      >
-        <img
-          id="cardBgImg"
-          src=""
-          alt="카드 배경 이미지"
-          class="absolute inset-0 w-full h-full object-cover hidden z-0"
-        />
-
-        <canvas
-          id="particleCanvas"
-          class="absolute inset-0 w-full h-full pointer-events-none z-[1]"
-        ></canvas>
-
+      <article id="cardEl" class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none">
+        <img id="cardBgImg" src="" alt="카드 배경 이미지" class="absolute inset-0 w-full h-full object-cover hidden z-0" />
+        <canvas id="particleCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
         <div class="card-scrim"></div>
 
-        <div
-          id="cardContent"
-          class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white"
-        >
+        <div id="cardContent" class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white">
           <div class="w-full shrink-0 flex flex-col items-center pt-1">
-            <span
-              id="toBadge"
-              class="reveal-1 inline-block rounded-full bg-white/95 px-4 py-1.5 text-sm font-medium text-[#24201f] shadow-md mb-5"
-            >
-              소중한 분께
-            </span>
-            <p
-              id="todayDisplay"
-              class="reveal-2 font-serif-kr text-2xl sm:text-[26px] leading-[1.45] font-semibold text-white tracking-tight whitespace-pre-line break-keep drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
-            ></p>
+            <span id="toBadge" class="reveal-1 inline-block rounded-full bg-white/95 px-4 py-1.5 text-sm font-medium text-[#24201f] shadow-md mb-5">소중한 분께</span>
+            <p id="todayDisplay" class="reveal-2 font-serif-kr text-2xl sm:text-[26px] leading-[1.45] font-semibold text-white tracking-tight whitespace-pre-line break-keep drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"></p>
           </div>
-
           <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
-            <p
-              id="descDisplay"
-              class="hidden font-serif-kr text-[12px] sm:text-[12.5px] leading-[1.68] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
-            ></p>
+            <p id="descDisplay" class="hidden font-serif-kr text-[12px] sm:text-[12.5px] leading-[1.68] font-normal text-white/95 whitespace-pre-line break-keep text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"></p>
           </div>
-
           <div class="w-full shrink-0 pb-1">
             <div class="reveal-3 bg-black/22 backdrop-blur-[4px] rounded-2xl px-4 py-3.5 border border-white/20 shadow-sm">
-              <p
-                id="msgDisplay"
-                class="font-serif-kr text-[18px] leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
-              ></p>
+              <p id="msgDisplay" class="font-serif-kr text-[18px] leading-relaxed font-medium text-white whitespace-pre-line break-keep drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"></p>
             </div>
-            <p
-              id="fromDisplay"
-              class="reveal-4 text-sm font-medium text-white/95 mt-3.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
-            ></p>
+            <p id="fromDisplay" class="reveal-4 text-sm font-medium text-white/95 mt-3.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"></p>
           </div>
         </div>
 
-        <div
-          id="coverOverlay"
-          class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center"
-        >
+        <div id="coverOverlay" class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center">
           <div class="w-20 h-20 rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)] flex items-center justify-center mb-5">
             <span class="text-3xl leading-none">🌸</span>
           </div>
-
-          <p id="coverToLine" class="text-sm font-medium text-[#6e6460] mb-1.5">
-            소중한 분께
-          </p>
-
-          <h3 class="font-serif-kr text-[26px] font-bold text-[#24201f] tracking-tight leading-snug mb-2">
-            안부(인사)카드
-          </h3>
-
-          <p id="coverSenderLine" class="text-sm text-[#6e6460] mb-8">
-            보낸 사람: 박영철(8072)
-          </p>
-
-          <button
-            id="openCardBtn"
-            type="button"
-            class="px-9 py-3.5 rounded-full bg-[#24201f] text-white text-[15px] font-bold tracking-wide shadow-[0_8px_20px_rgba(36,32,31,0.28)] hover:bg-[#3a3432] active:scale-95 transition"
-          >
+          <p id="coverToLine" class="text-sm font-medium text-[#6e6460] mb-1.5">소중한 분께</p>
+          <h3 class="font-serif-kr text-[26px] font-bold text-[#24201f] tracking-tight leading-snug mb-2">안부(인사)카드</h3>
+          <p id="coverSenderLine" class="text-sm text-[#6e6460] mb-8">보낸 사람: 박영철(8072)</p>
+          <button id="openCardBtn" type="button" class="px-9 py-3.5 rounded-full bg-[#24201f] text-white text-[15px] font-bold tracking-wide shadow-[0_8px_20px_rgba(36,32,31,0.28)] hover:bg-[#3a3432] active:scale-95 transition">
             카드 열어보기
           </button>
         </div>
       </article>
 
       <div class="w-full max-w-[340px] mt-4 flex gap-2.5">
-        <button
-          id="reopenBtn"
-          type="button"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-white border border-stone-300 text-stone-700 text-sm font-medium shadow-sm hover:bg-stone-50 active:scale-95 transition"
-        >
-          처음으로 (다시 열기)
-        </button>
-        <button
-          id="editModeBtn"
-          type="button"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-[#1f1d1b] text-white text-sm font-medium shadow-sm hover:bg-[#35312e] active:scale-95 transition"
-        >
-          받는 사람 화면 보기
-        </button>
+        <button id="reopenBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-white border border-stone-300 text-stone-700 text-sm font-medium shadow-sm hover:bg-stone-50 active:scale-95 transition">처음으로 (다시 열기)</button>
+        <button id="editModeBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1f1d1b] text-white text-sm font-medium shadow-sm hover:bg-[#35312e] active:scale-95 transition">받는 사람 화면 보기</button>
       </div>
     </section>
   </main>
 
-  <!-- 알림 토스트 -->
-  <div
-    id="toast"
-    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-stone-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300"
-  ></div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-stone-900/95 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300"></div>
 
   <script>
     function getFormattedToday() {
@@ -559,10 +417,8 @@
     function renderCard() {
       const todayRaw = els.todayInput.value.trim() || getFormattedToday();
       const todayParsed = parseTodayText(todayRaw);
-
       const toRaw = els.toInput.value.trim();
       const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
-
       const descText = normalizeNewlines(els.descInput.value).trim();
       const msgText = normalizeNewlines(els.msgInput.value).trim() || DEFAULT_MSG;
       const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
@@ -580,10 +436,8 @@
 
       els.msgDisplay.textContent = msgText;
       els.fromDisplay.textContent = `${fromText} 드림`;
-
       els.coverToLine.textContent = recipientLabel;
       els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
-
       els.statusText.textContent = buildShareUrl();
     }
 
@@ -603,7 +457,6 @@
         els.bgPreviewImg.classList.remove("hidden");
         els.bgEmptyHint.classList.add("hidden");
         els.bgResetBtn.classList.remove("hidden");
-
         els.cardBgImg.src = src;
         els.cardBgImg.classList.remove("hidden");
       } else {
@@ -611,7 +464,6 @@
         els.bgPreviewImg.classList.add("hidden");
         els.bgEmptyHint.classList.remove("hidden");
         els.bgResetBtn.classList.add("hidden");
-
         els.cardBgImg.src = "";
         els.cardBgImg.classList.add("hidden");
       }
@@ -636,9 +488,7 @@
       renderCard();
     });
 
-    els.cardKeyInput.addEventListener("input", () => {
-      renderCard();
-    });
+    els.cardKeyInput.addEventListener("input", renderCard);
 
     els.bgFileInput.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -647,13 +497,11 @@
         URL.revokeObjectURL(currentObjectUrl);
       }
       currentObjectUrl = URL.createObjectURL(file);
+      els.bgPathInput.value = `assets/${file.name}`;
       setBackgroundImage(currentObjectUrl);
-
-      if (!els.bgPathInput.value.trim()) {
-        els.bgPathInput.value = `assets/${file.name}`;
-      }
       renderCard();
       showToast("미리보기 적용 완료! 공유용엔 저장소 경로(?bg=)를 확인하세요.");
+      e.target.value = "";
     });
 
     els.bgResetBtn.addEventListener("click", () => {
@@ -789,12 +637,8 @@
 
     els.editModeBtn.addEventListener("click", () => {
       const isViewMode = document.body.classList.toggle("view-mode");
-      if (isViewMode) {
-        els.coverOverlay.classList.remove("opened");
-        els.editModeBtn.textContent = "나도 카드 만들기";
-      } else {
-        els.editModeBtn.textContent = "받는 사람 화면 보기";
-      }
+      els.coverOverlay.classList.remove("opened");
+      els.editModeBtn.textContent = isViewMode ? "나도 카드 만들기" : "받는 사람 화면 보기";
     });
 
     els.copyBtn.addEventListener("click", copyLink);
