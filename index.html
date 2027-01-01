@@ -258,7 +258,7 @@
 
     function normalizeNewlines(value) {
       if (typeof value !== "string") return "";
-      return value.replace(/\\n|₩n|\r\n/g, "\n");
+      return value.replace(/\\n|₩n|\r\n|\r/g, "\n");
     }
 
     const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
@@ -330,11 +330,11 @@
         url.searchParams.set("view", "1");
         return url.toString();
       }
-      if (els.todayInput.value.trim()) url.searchParams.set("today", els.todayInput.value.trim());
-      if (els.toInput.value.trim()) url.searchParams.set("to", els.toInput.value.trim());
-      if (els.descInput.value.trim()) url.searchParams.set("desc", els.descInput.value.trim());
-      if (els.msgInput.value.trim()) url.searchParams.set("msg", els.msgInput.value.trim());
-      if (els.fromInput.value.trim()) url.searchParams.set("from", els.fromInput.value.trim());
+      if (els.todayInput.value.trim()) url.searchParams.set("today", normalizeNewlines(els.todayInput.value).trim());
+      if (els.toInput.value.trim()) url.searchParams.set("to", normalizeNewlines(els.toInput.value).trim());
+      if (els.descInput.value.trim()) url.searchParams.set("desc", normalizeNewlines(els.descInput.value).trim());
+      if (els.msgInput.value.trim()) url.searchParams.set("msg", normalizeNewlines(els.msgInput.value).trim());
+      if (els.fromInput.value.trim()) url.searchParams.set("from", normalizeNewlines(els.fromInput.value).trim());
       const safeBg = sanitizeBgPath(els.bgPathInput.value);
       if (safeBg) url.searchParams.set("bg", safeBg.replace(/^\.\//, ""));
       url.searchParams.set("view", "1");
@@ -508,127 +508,3 @@
       applyViewMode(isView);
 
       if (cardKey) {
-        try {
-          const res = await fetch(`./cards/${cardKey}.json`, { cache: "no-store" });
-          if (res.ok) {
-            const rawText = await res.text();
-            const cleanText = rawText.replace(/₩n/g, "\\n");
-            const data = JSON.parse(cleanText);
-            applyCardValues(data, params);
-            renderCard();
-            return;
-          }
-          showToast(`cards/${cardKey}.json을 찾지 못했습니다. (${res.status})`);
-        } catch (err) {
-          console.error("JSON load error:", err);
-          showToast("JSON 읽기/파싱 오류가 발생했습니다.");
-        }
-      }
-
-      applyCardValues({
-        today: params.get("today") ?? getFormattedToday(),
-        to: params.get("to") ?? "",
-        desc: params.get("desc") ?? "",
-        msg: params.get("msg") ?? DEFAULT_MSG,
-        from: params.get("from") ?? DEFAULT_FROM,
-        bg: params.get("bg") ?? ""
-      }, params);
-      renderCard();
-    }
-
-    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
-      el.addEventListener("input", renderCard);
-    });
-
-    els.previewCoverBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
-    els.openCardBtn.addEventListener("click", () => {
-      els.coverOverlay.classList.add("opened");
-      replayReveal();
-    });
-    els.reopenBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
-
-    els.editModeBtn.addEventListener("click", () => {
-      const isViewMode = document.body.classList.toggle("view-mode");
-      els.coverOverlay.classList.remove("opened");
-      els.editModeBtn.textContent = isViewMode ? "나도 카드 만들기" : "받는 사람 화면 보기";
-      const url = new URL(window.location.href);
-      if (isViewMode) {
-        url.searchParams.set("view", "1");
-      } else {
-        url.searchParams.delete("c");
-        url.searchParams.delete("view");
-        els.cardKeyInput.value = "";
-        renderCard();
-      }
-      window.history.replaceState({}, "", url.toString());
-    });
-
-    els.copyBtn.addEventListener("click", copyLink);
-
-    els.resetBtn.addEventListener("click", () => {
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-      els.bgFileInput.value = "";
-      els.bgPathInput.value = "";
-      els.cardKeyInput.value = "";
-      setBackgroundImage("");
-      els.todayInput.value = getFormattedToday();
-      els.toInput.value = "";
-      els.descInput.value = "";
-      els.msgInput.value = DEFAULT_MSG;
-      els.fromInput.value = DEFAULT_FROM;
-      renderCard();
-      replayReveal();
-      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
-    });
-
-    const ctx = els.particleCanvas.getContext("2d");
-    let particles = [];
-    let rafId = null;
-
-    function initParticles() {
-      const rect = els.cardEl.getBoundingClientRect();
-      els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
-      els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
-      particles = Array.from({ length: 24 }, () => ({
-        x: Math.random() * els.particleCanvas.width,
-        y: Math.random() * els.particleCanvas.height,
-        r: 1.8 + Math.random() * 3.2,
-        vy: 0.45 + Math.random() * 0.9,
-        vx: (Math.random() - 0.5) * 0.5,
-        alpha: 0.3 + Math.random() * 0.5
-      }));
-      if (!rafId) loopParticles();
-    }
-
-    function loopParticles() {
-      const w = els.particleCanvas.width;
-      const h = els.particleCanvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#fff1f2";
-      for (const p of particles) {
-        ctx.globalAlpha = p.alpha;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        p.y += p.vy;
-        p.x += p.vx;
-        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-      }
-      ctx.globalAlpha = 1;
-      rafId = requestAnimationFrame(loopParticles);
-    }
-
-    window.addEventListener("load", async () => {
-      await loadFromQuery();
-      renderCard();
-      initParticles();
-    });
-    window.addEventListener("resize", initParticles);
-  </script>
-</body>
-</html>
