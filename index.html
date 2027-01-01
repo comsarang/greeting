@@ -118,6 +118,15 @@
       justify-content: center;
     }
   </style>
+  <script>
+    // 첫 페인트 전에 view-mode를 즉시 적용해 편집 패널 깜빡임 방지
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "1") {
+        document.documentElement.classList.add("pre-view-mode");
+      }
+    })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col items-center py-6 px-4 sm:py-10">
 
@@ -146,7 +155,7 @@
         <h2 class="text-base sm:text-lg font-bold text-stone-800">카드 내용 꾸미기</h2>
       </div>
 
-      <!-- 오늘은 (시스템 오늘 날짜 자동 입력, 쉼표는 줄바꿈으로 변환) -->
+      <!-- 오늘은 -->
       <div class="mb-4">
         <label for="todayInput" class="block text-sm font-bold text-stone-700 mb-1.5">
           오늘은
@@ -299,7 +308,6 @@
           alt="바탕배경 미리보기"
           class="w-full h-full object-cover hidden"
         />
-        <!-- 기본 배경일 때 안내 텍스트 -->
         <div
           id="bgEmptyHint"
           class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/90"
@@ -314,7 +322,6 @@
         </div>
       </div>
 
-      <!-- 파일 선택 입력 (숨김) -->
       <input
         id="bgFileInput"
         type="file"
@@ -345,7 +352,6 @@
         id="cardEl"
         class="frame-9-16 relative rounded-[28px] overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.18)] border border-white/60 default-card-bg select-none"
       >
-        <!-- 카드 바탕 이미지 / GIF -->
         <img
           id="cardBgImg"
           src=""
@@ -353,21 +359,17 @@
           class="absolute inset-0 w-full h-full object-cover hidden z-0"
         />
 
-        <!-- 은은한 입자 애니메이션 캔버스 -->
         <canvas
           id="particleCanvas"
           class="absolute inset-0 w-full h-full pointer-events-none z-[1]"
         ></canvas>
 
-        <!-- 가독성 스크림 오버레이 -->
         <div class="card-scrim"></div>
 
-        <!-- 카드 본문 (3단 플렉스: 상단 shrink-0 / 중앙 flex-1 / 하단 shrink-0) -->
         <div
           id="cardContent"
           class="relative z-10 w-full h-full flex flex-col justify-between items-center text-center px-6 py-10 text-white"
         >
-          <!-- 상단: 받는 사람 배지 + 오늘은 (쉼표 -> 줄바꿈) -->
           <div class="w-full shrink-0 flex flex-col items-center pt-1">
             <span
               id="toBadge"
@@ -381,7 +383,6 @@
             ></p>
           </div>
 
-          <!-- 중앙: 설명문 (인사말의 약 2/3 크기, 박스/테두리 없음, 비어 있으면 숨김) -->
           <div class="flex-1 w-full flex items-center justify-center px-2 py-4 overflow-hidden">
             <p
               id="descDisplay"
@@ -389,7 +390,6 @@
             ></p>
           </div>
 
-          <!-- 하단: 인사말 + 보낸 사람 드림 (위치 고정) -->
           <div class="w-full shrink-0 pb-1">
             <div class="reveal-3 bg-black/22 backdrop-blur-[4px] rounded-2xl px-4 py-3.5 border border-white/20 shadow-sm">
               <p
@@ -404,7 +404,6 @@
           </div>
         </div>
 
-        <!-- 커버 오버레이: 카드 열어보기 전 화면 -->
         <div
           id="coverOverlay"
           class="cover-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-7 text-center"
@@ -435,7 +434,6 @@
         </div>
       </article>
 
-      <!-- 카드 하단 조작 버튼 -->
       <div class="w-full max-w-[340px] mt-4 flex gap-2.5">
         <button
           id="reopenBtn"
@@ -465,6 +463,11 @@
     function getFormattedToday() {
       const now = new Date();
       return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+    }
+
+    function normalizeNewlines(value) {
+      if (typeof value !== "string") return "";
+      return value.replace(/\\n|₩n/g, "\n");
     }
 
     const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
@@ -506,7 +509,7 @@
 
     function sanitizeBgPath(raw) {
       if (!raw) return "";
-      const trimmed = raw.trim();
+      const trimmed = String(raw).trim();
       if (/^(https?:|data:|blob:|javascript:)/i.test(trimmed)) return "";
       const cleaned = trimmed.replace(/^\/+/, "");
       if (!cleaned || cleaned.includes("..")) return "";
@@ -515,12 +518,12 @@
 
     function sanitizeCardKey(raw) {
       if (!raw) return "";
-      const key = raw.trim();
+      const key = String(raw).trim();
       return /^[a-zA-Z0-9_-]{1,80}$/.test(key) ? key : "";
     }
 
     function parseTodayText(raw) {
-      return raw
+      return normalizeNewlines(raw)
         .split(",")
         .map((part) => part.trim())
         .filter((part) => part.length > 0)
@@ -560,8 +563,8 @@
       const toRaw = els.toInput.value.trim();
       const recipientLabel = toRaw ? (toRaw.endsWith("께") ? toRaw : `${toRaw}께`) : "소중한 분께";
 
-      const descText = els.descInput.value.trim();
-      const msgText = els.msgInput.value.trim() || DEFAULT_MSG;
+      const descText = normalizeNewlines(els.descInput.value).trim();
+      const msgText = normalizeNewlines(els.msgInput.value).trim() || DEFAULT_MSG;
       const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
 
       els.toBadge.textContent = recipientLabel;
@@ -700,6 +703,7 @@
     }
 
     function applyViewMode(isView) {
+      document.documentElement.classList.remove("pre-view-mode");
       if (isView) {
         document.body.classList.add("view-mode");
         els.coverOverlay.classList.remove("opened");
@@ -712,11 +716,11 @@
     }
 
     function applyCardValues(data, params) {
-      els.todayInput.value = data.today ?? getFormattedToday();
-      els.toInput.value = data.to ?? "";
-      els.descInput.value = data.desc ?? "";
-      els.msgInput.value = data.msg ?? DEFAULT_MSG;
-      els.fromInput.value = data.from ?? DEFAULT_FROM;
+      els.todayInput.value = normalizeNewlines(data.today ?? getFormattedToday());
+      els.toInput.value = normalizeNewlines(data.to ?? "");
+      els.descInput.value = normalizeNewlines(data.desc ?? "");
+      els.msgInput.value = normalizeNewlines(data.msg ?? DEFAULT_MSG);
+      els.fromInput.value = normalizeNewlines(data.from ?? DEFAULT_FROM);
 
       const safeBg = sanitizeBgPath(data.bg ?? params.get("bg"));
       if (safeBg) {
