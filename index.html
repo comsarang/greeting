@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>공유 카드 만들기 (롤백 검증)</title>
+  <title>공유 카드 만들기</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -279,23 +279,4 @@
     });
     $("copyBtn").addEventListener("click", async () => {
       const link = buildUrl();
-      try { await navigator.clipboard.writeText(link); alert("링크 복사 완료"); }
-      catch (_) { prompt("아래 링크를 복사하세요", link); }
-    });
-    $("resetBtn").addEventListener("click", () => {
-      $("keyInput").value = "";
-      $("bgInput").value = "";
-      setBg("");
-      $("todayInput").value = todayDefault();
-      $("toInput").value = "";
-      $("descInput").value = "";
-      $("msgInput").value = DEFAULT_MSG;
-      $("fromInput").value = DEFAULT_FROM;
-      $("cover").classList.remove("opened");
-      render();
-    });
-
-    window.addEventListener("load", init);
-  </script>
-</body>
-</html>
+      try { await navigator.clipboard.writeText(link); alert("링크 복사
