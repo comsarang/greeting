@@ -597,10 +597,10 @@
             renderCard();
             return;
           }
-          showToast(`cards/${cardKey}.json을 찾지 못해 기본 링크로 표시합니다.`);
+          showToast(`cards/${cardKey}.json을 찾지 못했습니다. (상태 ${res.status})`);
         } catch (err) {
           console.error("JSON load error:", err);
-          showToast("JSON 불러오기 실패로 기본 링크로 표시합니다.");
+          showToast("JSON 읽기/파싱 오류가 발생했습니다.");
         }
       }
 
