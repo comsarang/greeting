@@ -325,7 +325,7 @@
 
     function normalizeNewlines(value) {
       if (typeof value !== "string") return "";
-      return value.replace(/\\n|₩n/g, "\n");
+      return value.replace(/\\n|₩n|\r\n/g, "\n");
     }
 
     const DEFAULT_MSG = "오늘도 따뜻하고 행복한\n하루 보내세요.";
@@ -453,10 +453,13 @@
     let currentObjectUrl = null;
     function setBackgroundImage(src) {
       if (src) {
+        els.bgPreviewImg.onload = () => els.bgPreviewImg.classList.remove("hidden");
         els.bgPreviewImg.src = src;
         els.bgPreviewImg.classList.remove("hidden");
         els.bgEmptyHint.classList.add("hidden");
         els.bgResetBtn.classList.remove("hidden");
+
+        els.cardBgImg.onload = () => els.cardBgImg.classList.remove("hidden");
         els.cardBgImg.src = src;
         els.cardBgImg.classList.remove("hidden");
       } else {
@@ -464,6 +467,7 @@
         els.bgPreviewImg.classList.add("hidden");
         els.bgEmptyHint.classList.remove("hidden");
         els.bgResetBtn.classList.add("hidden");
+
         els.cardBgImg.src = "";
         els.cardBgImg.classList.add("hidden");
       }
