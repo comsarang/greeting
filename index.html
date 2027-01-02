@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>공유카드만들기 - 8072 안부(인사)드림</title>
+  <title>공유 카드 만들기 - 매일 안부(인사) 메이커</title>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="매일 안부(인사) 메이커" />
+  <meta property="og:title" content="공유 카드 만들기 - 매일 안부(인사) 메이커" />
+  <meta property="og:description" content="따뜻한 안부 카드를 열어보세요." />
+  <meta property="og:url" content="https://comsarang.github.io/greeting/?c=2027-01-02-im&view=1" />
+  <meta property="og:image" content="https://comsarang.github.io/greeting/assets/20270102.jpg" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -106,12 +114,19 @@
       display: flex;
       justify-content: center;
     }
+    html.pre-view-opened #coverOverlay {
+      opacity: 0;
+      transform: scale(1.05);
+      visibility: hidden;
+      pointer-events: none;
+    }
   </style>
   <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
       if (params.get("view") === "1") {
         document.documentElement.classList.add("pre-view-mode");
+        document.documentElement.classList.add("pre-view-opened");
       }
     })();
   </script>
@@ -341,6 +356,19 @@
       return url.toString();
     }
 
+    function syncOgMeta(toLabel, msg, shareUrl, bgRel) {
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      const ogUrl = document.querySelector('meta[property="og:url"]');
+      const ogImg = document.querySelector('meta[property="og:image"]');
+      if (ogTitle) ogTitle.setAttribute("content", `${toLabel} - 안부(인사)카드`);
+      if (ogDesc) ogDesc.setAttribute("content", msg.replace(/\n+/g, " ").slice(0, 120));
+      if (ogUrl) ogUrl.setAttribute("content", shareUrl);
+      if (ogImg && bgRel) {
+        ogImg.setAttribute("content", new URL(bgRel.replace(/^\.\//, ""), window.location.origin + window.location.pathname).toString());
+      }
+    }
+
     function renderCard() {
       const todayRaw = els.todayInput.value.trim() || getFormattedToday();
       const toRaw = els.toInput.value.trim();
@@ -348,6 +376,7 @@
       const descText = normalizeNewlines(els.descInput.value).trim();
       const msgText = normalizeNewlines(els.msgInput.value).trim() || DEFAULT_MSG;
       const fromText = els.fromInput.value.trim() || DEFAULT_FROM;
+      const shareUrl = buildShareUrl();
 
       els.toBadge.textContent = recipientLabel;
       els.todayDisplay.textContent = parseTodayText(todayRaw);
@@ -362,7 +391,8 @@
       els.fromDisplay.textContent = `${fromText} 드림`;
       els.coverToLine.textContent = recipientLabel;
       els.coverSenderLine.textContent = `보낸 사람: ${fromText}`;
-      els.statusText.textContent = buildShareUrl();
+      els.statusText.textContent = shareUrl;
+      syncOgMeta(recipientLabel, msgText, shareUrl, sanitizeBgPath(els.bgPathInput.value));
     }
 
     function replayReveal() {
@@ -481,159 +511,17 @@
       document.documentElement.classList.remove("pre-view-mode");
       if (isView) {
         document.body.classList.add("view-mode");
+        document.documentElement.classList.add("pre-view-opened");
+        els.coverOverlay.classList.add("opened");
         els.editModeBtn.textContent = "나도 카드 만들기";
       } else {
         document.body.classList.remove("view-mode");
+        document.documentElement.classList.remove("pre-view-opened");
         els.editModeBtn.textContent = "받는 사람 화면 보기";
       }
     }
 
     function applyCardValues(data, params) {
-      els.todayInput.value = normalizeNewlines(data.today ?? getFormattedToday());
-      els.toInput.value = normalizeNewlines(data.to ?? "");
-      els.descInput.value = normalizeNewlines(data.desc ?? "");
-      els.msgInput.value = normalizeNewlines(data.msg ?? DEFAULT_MSG);
-      els.fromInput.value = normalizeNewlines(data.from ?? DEFAULT_FROM);
-      const safeBg = sanitizeBgPath(data.bg ?? params.get("bg"));
-      if (safeBg) {
-        els.bgPathInput.value = safeBg.replace(/^\.\//, "");
-        setBackgroundImage(safeBg);
-      } else {
-        els.bgPathInput.value = "";
-        setBackgroundImage("");
-      }
-    }
-
-    async function loadFromQuery() {
-      const params = new URLSearchParams(window.location.search);
-      const cardKey = sanitizeCardKey(params.get("c"));
-      const isView = params.get("view") === "1";
-
-      els.cardKeyInput.value = cardKey;
-      applyViewMode(isView);
-
-      if (cardKey) {
-        try {
-          const res = await fetch(`./cards/${cardKey}.json`, { cache: "no-store" });
-          if (res.ok) {
-            const rawText = await res.text();
-            const cleanText = rawText.replace(/₩n/g, "\\n");
-            const data = JSON.parse(cleanText);
-            applyCardValues(data, params);
-            renderCard();
-            return;
-          }
-          showToast(`cards/${cardKey}.json을 찾지 못했습니다. (${res.status})`);
-        } catch (err) {
-          console.error("JSON load error:", err);
-          showToast("JSON 읽기/파싱 오류가 발생했습니다.");
-        }
-      }
-
-      applyCardValues({
-        today: params.get("today") ?? getFormattedToday(),
-        to: params.get("to") ?? "",
-        desc: params.get("desc") ?? "",
-        msg: params.get("msg") ?? DEFAULT_MSG,
-        from: params.get("from") ?? DEFAULT_FROM,
-        bg: params.get("bg") ?? ""
-      }, params);
-      renderCard();
-    }
-
-    [els.todayInput, els.toInput, els.descInput, els.msgInput, els.fromInput].forEach((el) => {
-      el.addEventListener("input", renderCard);
-    });
-
-    els.previewCoverBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
-    els.openCardBtn.addEventListener("click", () => {
-      els.coverOverlay.classList.add("opened");
-      replayReveal();
-    });
-    els.reopenBtn.addEventListener("click", () => els.coverOverlay.classList.remove("opened"));
-
-    els.editModeBtn.addEventListener("click", () => {
-      const isViewMode = !document.body.classList.contains("view-mode");
-      applyViewMode(isViewMode);
-      els.coverOverlay.classList.remove("opened");
-      const url = new URL(window.location.href);
-      if (isViewMode) {
-        url.searchParams.set("view", "1");
-      } else {
-        url.searchParams.delete("c");
-        url.searchParams.delete("view");
-        els.cardKeyInput.value = "";
-        renderCard();
-      }
-      window.history.replaceState({}, "", url.toString());
-    });
-
-    els.copyBtn.addEventListener("click", copyLink);
-
-    els.resetBtn.addEventListener("click", () => {
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
-      els.bgFileInput.value = "";
-      els.bgPathInput.value = "";
-      els.cardKeyInput.value = "";
-      setBackgroundImage("");
-      els.todayInput.value = getFormattedToday();
-      els.toInput.value = "";
-      els.descInput.value = "";
-      els.msgInput.value = DEFAULT_MSG;
-      els.fromInput.value = DEFAULT_FROM;
-      renderCard();
-      replayReveal();
-      showToast("오늘 날짜와 기본값으로 복원되었습니다.");
-    });
-
-    const ctx = els.particleCanvas.getContext("2d");
-    let particles = [];
-    let rafId = null;
-
-    function initParticles() {
-      const rect = els.cardEl.getBoundingClientRect();
-      els.particleCanvas.width = Math.max(1, Math.floor(rect.width));
-      els.particleCanvas.height = Math.max(1, Math.floor(rect.height));
-      particles = Array.from({ length: 24 }, () => ({
-        x: Math.random() * els.particleCanvas.width,
-        y: Math.random() * els.particleCanvas.height,
-        r: 1.8 + Math.random() * 3.2,
-        vy: 0.45 + Math.random() * 0.9,
-        vx: (Math.random() - 0.5) * 0.5,
-        alpha: 0.3 + Math.random() * 0.5
-      }));
-      if (!rafId) loopParticles();
-    }
-
-    function loopParticles() {
-      const w = els.particleCanvas.width;
-      const h = els.particleCanvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#fff1f2";
-      for (const p of particles) {
-        ctx.globalAlpha = p.alpha;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        p.y += p.vy;
-        p.x += p.vx;
-        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-      }
-      ctx.globalAlpha = 1;
-      rafId = requestAnimationFrame(loopParticles);
-    }
-
-    window.addEventListener("load", async () => {
-      await loadFromQuery();
-      renderCard();
-      initParticles();
-    });
-    window.addEventListener("resize", initParticles);
-  </script>
-</body>
-</html>
+      const src = data && typeof data === "object" ? data : {};
+      els.todayInput.value = normalizeNewlines(src.today ?? getFormattedToday());
+      els.toInput.value = normalizeNew
